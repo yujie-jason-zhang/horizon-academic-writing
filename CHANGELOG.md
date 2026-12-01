@@ -14,7 +14,7 @@ All notable public changes to the Horizon academic-writing skills are documented
 
 ### Removed
 
-- Retired **Horizon-Ember**, **Horizon-Afterglow**, and **Horizon-Journal-Recommender** from the active `skills/` lineup (historical release tags remain preserved).
+- Retired **Horizon-Ember**, **Horizon-Afterglow**, **Horizon-Aegis**, and **Horizon-Journal-Recommender** from the active `skills/` lineup (historical release tags remain preserved).
 
 ## [Horizon-Aegis 1.0.0] — 2026-09-17
 

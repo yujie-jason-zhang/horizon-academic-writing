@@ -5,7 +5,7 @@
 [![Agent Skills](https://img.shields.io/badge/Agent-Skills-4B5563.svg)](https://agentskills.io)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 
-A growing family of agent skills for rigorous, context-aware academic writing, scientific auditing, and long-form technical manuscript workflows.
+A growing family of agent skills for rigorous, context-aware academic writing and long-form technical manuscript workflows.
 
 Horizon treats scholarly writing as technical communication rather than generic prose generation. Its skills are designed to improve readability, structural coherence, and workflow quality while preserving claims, evidence, uncertainty, numerical relationships, citations, mathematics, and protected LaTeX.
 
@@ -14,7 +14,6 @@ Horizon treats scholarly writing as technical communication rather than generic 
 | Skill | Status | Focus |
 |---|---|---|
 | **Horizon-Aurora** | Available | Manuscript-level polishing, cross-section claim alignment, and final fidelity checks |
-| **Horizon-Aegis** | Available | Scientific defensibility, evidence, and implementation audits |
 | **Horizon-Verse** | Available | Gated workflow for long-form, multi-chapter Chinese technical manuscripts |
 
 The `skills/` directory contains implemented skills; planned skills do not have placeholder directories.
@@ -43,27 +42,6 @@ Version 1.0.0 includes section-specific guidance, independent source and candida
 | **Consistency audit** | Check terminology, notation, numerical relationships, and recurring claims |
 | **Diagnosis only** | Identify high-impact readability and fidelity problems without rewriting |
 
-## Horizon-Aegis
-
-Horizon-Aegis is the read-only scientific-audit profile in the Horizon family. It reviews technical papers before submission or major revision, checking novelty, methods, reported numbers, evidence, and supplied implementation artifacts.
-
-It addresses two common failure modes:
-
-1. **Inconsistent methods**: prose, equations, settings, results, or code describe different versions of the method.
-2. **Unproven attribution**: the full method works, but the evidence does not establish that the claimed contribution caused the gain or was needed.
-
-Aegis builds a claim-evidence matrix, tests credible alternative explanations, and recommends minimum decisive evidence, claim narrowing, or contribution reframing. It reports findings without editing the manuscript. Missing code limits the audit; it is not itself a manuscript defect.
-
-Version **1.0.0** is the first public release. See the [Aegis guide](skills/horizon-aegis/README.md) for installation, prompts, report details, and the full workflow.
-
-### Modes
-
-| Mode | Use case |
-|---|---|
-| **Full audit** | Scientific defensibility review with a claim-evidence matrix and prioritized repairs |
-| **Fast audit** | Brief judgment of the largest risk, strongest alternative explanation, and minimum repair |
-| **Implementation AUTO / ON / OFF** | Check supplied artifacts automatically, explicitly request implementation review, or audit the manuscript only |
-
 ## Horizon-Verse
 
 Horizon-Verse is the long-form, multi-chapter workflow profile in the Horizon family, designed for engineering and robotics manuscripts written in academic Chinese. It helps authors integrate staged sub-studies and modular research into a unified, chapter-interlocked manuscript with consistent notation and mutually supporting theory and experiments.
@@ -91,7 +69,6 @@ Ask the built-in installer to install a skill from its GitHub subdirectory:
 
 ```text
 $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-aurora
-$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-aegis
 $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-verse
 ```
 
@@ -99,7 +76,6 @@ After installation, Codex can select the appropriate skill automatically when a 
 
 ```text
 $horizon-aurora
-$horizon-aegis
 $horizon-verse
 ```
 
@@ -110,13 +86,12 @@ Clone the repository and copy the skill directory into your personal skills dire
 ```bash
 git clone https://github.com/yujie-jason-zhang/horizon-academic-writing.git
 cp -r horizon-academic-writing/skills/horizon-aurora ~/.claude/skills/
-cp -r horizon-academic-writing/skills/horizon-aegis ~/.claude/skills/
 cp -r horizon-academic-writing/skills/horizon-verse ~/.claude/skills/
 ```
 
 Copy only the skill or skills you want. For a project-local installation, use the project's `.claude/skills/` directory instead.
 
-Invoke a skill explicitly with `/horizon-aurora`, `/horizon-aegis`, or `/horizon-verse`, or let Claude select it from the request. The optional `agents/openai.yaml` files supply OpenAI UI metadata; Claude Code uses the shared `SKILL.md` and bundled resources and does not require that metadata.
+Invoke a skill explicitly with `/horizon-aurora` or `/horizon-verse`, or let Claude select it from the request. The optional `agents/openai.yaml` files supply OpenAI UI metadata; Claude Code uses the shared `SKILL.md` and bundled resources and does not require that metadata.
 
 ### Packaged-skill clients
 
@@ -137,10 +112,6 @@ Language-edit main.tex for journal submission. Keep the diff minimal.
 Translate this Chinese abstract into English and polish it.
 Fix the AI-sounding voice without changing any claims.
 Check whether this revision changed any numbers, citations, or equations.
-Audit this manuscript before submission: which central claims can the evidence defend?
-请审查这篇论文的创新性、方法与数值一致性，以及证据是否足以支持结论。
-Compare the supplied implementation with the paper and flag mismatches that affect its claims.
-Give me a fast scientific audit without rewriting the manuscript.
 请按 horizon-verse 工作流协助我规划多章节系统性长文，每到一个阶段门禁请停下来等我确认。
 全文目录和符号表已确定，请按阶段 5 将这篇单篇论文重构为全文的第 3 章，注意承接上一章输出并统一符号。
 请用独立审查视角检查这章初稿，重点核对理论描述与实验结果是否对应、术语符号是否统一，先输出问题清单。
@@ -178,16 +149,6 @@ Understand globally → Lock meaning → Diagnose → One integrated rewrite
 
 Aurora carries manuscript context across sections and verifies the final delivery after all repairs. It reports full or partial coverage according to the material actually reviewed, edited, and verified.
 
-## How Aegis works
-
-```text
-Inventory manuscript and artifacts → Extract core claims → Verify prior work
-    → Check methods and numbers → Inspect implementation when supplied
-    → Map claims to evidence → Calibrate risks → Recommend minimum repairs
-```
-
-The audit distinguishes observed defects from unchecked material and tests only the evidence requirements implied by each claim. Its report prioritizes major scientific risks; it does not treat additional experiments as the only path to repair.
-
 ## How Verse works
 
 ```text
@@ -220,16 +181,6 @@ Verse enforces explicit author confirmation gates before drafting technical chap
     │   └── scripts/
     │       ├── check_preservation.py
     │       └── test_check_preservation.py
-    ├── horizon-aegis/
-    │   ├── README.md
-    │   ├── SKILL.md
-    │   ├── agents/
-    │   │   └── openai.yaml
-    │   └── references/
-    │       ├── calibration.md
-    │       ├── implementation-fidelity.md
-    │       ├── method-consistency.md
-    │       └── validation-audit.md
     └── horizon-verse/
         ├── SKILL.md
         ├── 使用须知.md
@@ -251,7 +202,6 @@ The repository uses skill-scoped semantic version tags:
 
 ```text
 horizon-aurora-v1.0.0
-horizon-aegis-v1.0.0
 horizon-verse-v1.0.0
 ```
 

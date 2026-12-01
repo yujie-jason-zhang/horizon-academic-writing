@@ -5,7 +5,7 @@
 [![Agent Skills](https://img.shields.io/badge/Agent-Skills-4B5563.svg)](https://agentskills.io)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 
-Horizon Academic Writing 是一个持续发展的 Agent Skills 系列，面向严谨、上下文感知的学术写作、科学论证审查与长篇幅技术论文工作流。
+Horizon Academic Writing 是一个持续发展的 Agent Skills 系列，面向严谨、上下文感知的学术写作与长篇幅技术论文工作流。
 
 Horizon 将学术写作视为技术沟通，而不是一般性的文本生成。其 Skills 在改善可读性、结构连贯性与工作流质量的同时，着重保护论断、证据、不确定性、数值关系、引文、数学内容和受保护的 LaTeX。
 
@@ -14,7 +14,6 @@ Horizon 将学术写作视为技术沟通，而不是一般性的文本生成。
 | Skill | 状态 | 重点 |
 |---|---|---|
 | **Horizon-Aurora** | 可用 | 全文润色、跨章节主张对齐与最终保真核查 |
-| **Horizon-Aegis** | 可用 | 科学论证、证据充分性与实现一致性审查 |
 | **Horizon-Verse** | 可用 | 面向中文长篇幅、多章节系统性论文的门禁式写作与审校工作流 |
 
 `skills/` 目录收录当前公开维护的已实现 Skills，不为计划中的 Skills 设置占位目录。
@@ -43,27 +42,6 @@ Aurora 先进行一次整合式改写，再执行保真核查、全局读者通�
 | **一致性审查** | 检查术语、符号、数值关系和反复出现的主张 |
 | **仅诊断** | 识别高影响的可读性和保真问题，不进行改写 |
 
-## Horizon-Aegis
-
-Horizon-Aegis 是 Horizon 系列中的只读科学审查工具。它在投稿或大修前审查技术论文，核对创新性、方法、报告数值、证据，以及已提供的实现材料。
-
-它主要解决两类常见问题：
-
-1. **方法描述不一致**：文字、公式、设置、结果或代码对应了不同版本的方法。
-2. **贡献归因尚未成立**：完整方法有效，但证据未能说明提升来自所声称的贡献，也未证明该贡献的必要性。
-
-Aegis 建立论断—证据矩阵，检验可信的替代解释，并提出最小决定性证据、收窄论断或重构贡献的建议。它只返回审查结果，不修改论文。未提供代码只限制审查范围，本身不构成论文缺陷。
-
-**1.0.0** 为首次公开发布。安装、提示词、报告说明和完整工作流程见 [Aegis 使用指南](skills/horizon-aegis/README.md)。
-
-### 模式
-
-| 模式 | 使用场景 |
-|---|---|
-| **完整审查** | 形成论断—证据矩阵，评估科学论证并按优先级提出修复建议 |
-| **快速审查** | 简述最大风险、最强替代解释和最小修复方案 |
-| **实现核查 AUTO / ON / OFF** | 有材料时自动核查、显式要求核查实现，或仅审查论文 |
-
 ## Horizon-Verse
 
 Horizon-Verse 面向工科与机器人等领域的中文长篇幅、多章节系统性论文工作流，用于将分散的阶段性研究整合为主线清晰、章节咬合、符号术语统一、理论与实验相互印证的完整稿件。
@@ -91,7 +69,6 @@ Verse 采用**六阶段门禁式工作流**与**“写作—审查”双角色�
 
 ```text
 $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-aurora
-$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-aegis
 $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-verse
 ```
 
@@ -99,7 +76,6 @@ $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/t
 
 ```text
 $horizon-aurora
-$horizon-aegis
 $horizon-verse
 ```
 
@@ -110,13 +86,12 @@ $horizon-verse
 ```bash
 git clone https://github.com/yujie-jason-zhang/horizon-academic-writing.git
 cp -r horizon-academic-writing/skills/horizon-aurora ~/.claude/skills/
-cp -r horizon-academic-writing/skills/horizon-aegis ~/.claude/skills/
 cp -r horizon-academic-writing/skills/horizon-verse ~/.claude/skills/
 ```
 
 只需复制自己需要的 Skill。若要在单个项目中安装，请改用项目内的 `.claude/skills/` 目录。
 
-可以通过 `/horizon-aurora`、`/horizon-aegis` 或 `/horizon-verse` 显式调用 Skill，也可以让 Claude 根据请求自动选择。可选的 `agents/openai.yaml` 文件用于 OpenAI 界面元数据；Claude Code 使用共用的 `SKILL.md` 和随附资源，不依赖该元数据。
+可以通过 `/horizon-aurora` 或 `/horizon-verse` 显式调用 Skill，也可以让 Claude 根据请求自动选择。可选的 `agents/openai.yaml` 文件用于 OpenAI 界面元数据；Claude Code 使用共用的 `SKILL.md` 和随附资源，不依赖该元数据。
 
 ### 支持 Skill 文件夹或 ZIP 的客户端
 
@@ -137,10 +112,6 @@ Language-edit main.tex for journal submission. Keep the diff minimal.
 Translate this Chinese abstract into English and polish it.
 Fix the AI-sounding voice without changing any claims.
 Check whether this revision changed any numbers, citations, or equations.
-Audit this manuscript before submission: which central claims can the evidence defend?
-请审查这篇论文的创新性、方法与数值一致性，以及证据是否足以支持结论。
-Compare the supplied implementation with the paper and flag mismatches that affect its claims.
-请做一次快速科学审查，指出最大风险和最小修复方案，不改写论文。
 请按 horizon-verse 工作流协助我规划多章节系统性长文，每到一个阶段门禁请停下来等我确认。
 全文目录和符号表已确定，请按阶段 5 将这篇单篇论文重构为全文的第 3 章，注意承接上一章输出并统一符号。
 请用独立审查视角检查这章初稿，重点核对理论描述与实验结果是否对应、术语符号是否统一，先输出问题清单。
@@ -178,16 +149,6 @@ python3 skills/horizon-aurora/scripts/check_preservation.py \
 
 Aurora 在章节之间保持论文级上下文，并在全部修复完成后核查最终交付文件。全文或部分覆盖状态以实际完成阅读、编辑与验证的材料为准。
 
-## Aegis 的工作流程
-
-```text
-清点论文与材料 → 提取核心论断 → 核验相关工作
-    → 检查方法与数值 → 有实现材料时核对代码
-    → 建立论断—证据矩阵 → 校准风险等级 → 提出最小修复建议
-```
-
-审查区分已发现的缺陷与尚未核验的材料，只要求实际论断所需要的证据。报告优先呈现主要科学风险，修复建议同时考虑补充证据、收窄论断与重构贡献。
-
 ## Verse 的工作流程
 
 ```text
@@ -220,16 +181,6 @@ Verse 在动笔撰写核心技术章节前通过门禁机制确认全局架构�
     │   └── scripts/
     │       ├── check_preservation.py
     │       └── test_check_preservation.py
-    ├── horizon-aegis/
-    │   ├── README.md
-    │   ├── SKILL.md
-    │   ├── agents/
-    │   │   └── openai.yaml
-    │   └── references/
-    │       ├── calibration.md
-    │       ├── implementation-fidelity.md
-    │       ├── method-consistency.md
-    │       └── validation-audit.md
     └── horizon-verse/
         ├── SKILL.md
         ├── 使用须知.md
@@ -251,7 +202,6 @@ Verse 在动笔撰写核心技术章节前通过门禁机制确认全局架构�
 
 ```text
 horizon-aurora-v1.0.0
-horizon-aegis-v1.0.0
 horizon-verse-v1.0.0
 ```
 
