@@ -169,15 +169,13 @@ Reference files load when their audit step is needed. Implementation guidance is
 
 ## Horizon series
 
-- **Horizon-Ember** — paragraph-focused polishing.
-- **Horizon-Afterglow** — balanced manuscript polishing.
 - **Horizon-Aurora** — manuscript-level polishing and cross-section consistency review.
 - **Horizon-Aegis** — scientific defensibility and evidence auditing.
-- **Horizon-Journal-Recommender** — verified target-journal selection.
+- **Horizon-Verse** — gated workflow for long-form, multi-chapter Chinese technical manuscripts.
 
 ## Profiles
 
-**Horizon-Aegis** is the **read-only audit** profile of the Horizon series. Choose it when the question is whether the science supports the paper's conclusions. After resolving scientific findings, use the appropriate polishing profile for language editing and Journal Recommender for submission targeting.
+**Horizon-Aegis** is the **read-only audit** profile of the Horizon series. Choose it when the question is whether the science supports the paper's conclusions. After resolving scientific findings, use **Horizon-Aurora** for manuscript-level language polishing and fidelity verification, or **Horizon-Verse** when structuring and refactoring long-form, multi-chapter Chinese technical manuscripts.
 
 ## Changelog
 

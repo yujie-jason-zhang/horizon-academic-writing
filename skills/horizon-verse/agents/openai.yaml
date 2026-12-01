@@ -1,0 +1,4 @@
+interface:
+  display_name: "Horizon Verse"
+  short_description: "Gated workflow for long-form, multi-chapter Chinese technical manuscripts"
+  default_prompt: "Use $horizon-verse to plan, refactor, or review my multi-chapter Chinese technical manuscript, pausing at each stage gate for confirmation."

@@ -6,12 +6,15 @@ All notable public changes to the Horizon academic-writing skills are documented
 
 ### Added
 
-- Added **Horizon-Jade 0.1.0** as a testing skill for Chinese STEM thesis chapter polishing and cross-chapter consistency assistance, with Word-oriented document handling.
-- Added Jade guidance for bounded structural editing, scientific-claim preservation in both directions, and resumable chapter records.
+- Added **Horizon-Verse 1.0.0**, a six-stage author-gated workflow skill for structuring, refactoring, and reviewing long-form, multi-chapter technical manuscripts in academic Chinese, with upfront global notation/terminology locking and Writer–Reviewer role separation.
 - Added **Horizon-Aurora 1.0.0** for manuscript-level polishing, cross-section claim alignment, section-aware guidance, and focused consistency review, with six editing and review modes.
 - Added final-artifact fidelity verification, independent source/candidate project handling, and explicit full/partial coverage reporting.
 - Added Aurora checker protection for preambles and supported table alignment, required traversal for included files, citation/reference-only reordering, advisory style findings, custom macro registration, and translation-aware quantity checks with documented manual-review boundaries.
 - Added 36 CLI regression tests covering preservation, project traversal, translation, and custom macro handling.
+
+### Removed
+
+- Retired **Horizon-Ember**, **Horizon-Afterglow**, and **Horizon-Journal-Recommender** from the active `skills/` lineup (historical release tags remain preserved).
 
 ## [Horizon-Aegis 1.0.0] — 2026-09-17
 
@@ -68,7 +71,7 @@ All notable public changes to the Horizon academic-writing skills are documented
 - Added LaTeX/TeX preservation guidance for protected structures, mathematics, numerical bindings, citations, and cross-references.
 - Added a dependency-free Python preservation checker with strict, reader-oriented, project, structural-reordering, and advisory style modes.
 
-[Unreleased]: https://github.com/yujie-jason-zhang/horizon-academic-writing/compare/horizon-afterglow-v1.1.0...HEAD
+[Unreleased]: https://github.com/yujie-jason-zhang/horizon-academic-writing/compare/horizon-aegis-v1.0.0...HEAD
 [Horizon-Aegis 1.0.0]: https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/horizon-aegis-v1.0.0
 [Horizon-Afterglow 1.1.0]: https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/horizon-afterglow-v1.1.0
 [Horizon-Journal-Recommender 1.0.0]: https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/horizon-journal-recommender-v1.0.0

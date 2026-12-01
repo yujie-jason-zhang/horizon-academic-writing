@@ -5,60 +5,19 @@
 [![Agent Skills](https://img.shields.io/badge/Agent-Skills-4B5563.svg)](https://agentskills.io)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 
-A growing family of agent skills for rigorous, context-aware academic writing, peer review, and scholarly publishing workflows.
+A growing family of agent skills for rigorous, context-aware academic writing, scientific auditing, and long-form technical manuscript workflows.
 
-Horizon treats scholarly writing as technical communication rather than generic prose generation. Its skills are designed to improve readability and workflow quality while preserving claims, evidence, uncertainty, numerical relationships, citations, mathematics, and protected LaTeX.
+Horizon treats scholarly writing as technical communication rather than generic prose generation. Its skills are designed to improve readability, structural coherence, and workflow quality while preserving claims, evidence, uncertainty, numerical relationships, citations, mathematics, and protected LaTeX.
 
 ## Skills
 
 | Skill | Status | Focus |
 |---|---|---|
-| **Horizon-Ember** | Available | Focused, paragraph-level academic polishing |
-| **Horizon-Afterglow** | Available | Balanced, reader-oriented manuscript polishing |
 | **Horizon-Aurora** | Available | Manuscript-level polishing, cross-section claim alignment, and final fidelity checks |
 | **Horizon-Aegis** | Available | Scientific defensibility, evidence, and implementation audits |
-| **Horizon-Journal-Recommender** | Available | Verified target-journal shortlisting and fit checks |
-| **Horizon-Jade** | Testing | Chinese STEM thesis chapter polishing and cross-chapter consistency assistance |
+| **Horizon-Verse** | Available | Gated workflow for long-form, multi-chapter Chinese technical manuscripts |
 
-The `skills/` directory contains implemented skills; the table above distinguishes available and testing versions. Planned skills do not have placeholder directories.
-
-## Horizon-Ember
-
-Horizon-Ember polishes one target academic paragraph as a coherent unit. It improves local logic, sentence-to-sentence cohesion, precision, readability, rhythm, and natural academic voice while preserving scientific meaning and protected source material.
-
-If surrounding paragraphs are supplied, Ember uses them as read-only context and rewrites only the identified target paragraph. It is intentionally narrower than Afterglow: it does not build a manuscript-wide context model or run cross-section consistency audits.
-
-### Modes
-
-| Mode | Use case |
-|---|---|
-| **Reader-oriented** | Paragraph polishing with sentence restructuring when useful |
-| **Strict / minimal-diff** | Conservative language editing with stronger surface preservation |
-| **Translation + polishing** | One Chinese academic paragraph to natural English |
-| **Verification** | Compare an original and revision without rewriting |
-
-## Horizon-Afterglow
-
-Horizon-Afterglow is the balanced profile in the Horizon family. It polishes English academic manuscripts, translates and polishes Chinese academic text into English, and works directly with LaTeX/TeX source.
-
-It addresses two common failure modes:
-
-1. **Cosmetic copy-editing** that fixes grammar but leaves paragraph logic and information flow unchanged.
-2. **Overenthusiastic rewriting** that produces fluent prose while quietly changing claim strength, causality, scope, numerical bindings, or citation attachment.
-
-Afterglow uses one integrated rewrite followed by fidelity verification, a global reader pass, and targeted repair. It does not assess novelty, redesign contributions, construct literature gaps, or repair a scientifically unstable argument.
-
-Version 1.1.0, **Cinderella**, adds claim-forward framing: supported points should be stated directly when possible, while evidence-required hedges, limitations, boundary conditions, and scientifically meaningful negative formulations remain protected.
-
-### Modes
-
-| Mode | Use case |
-|---|---|
-| **Reader-oriented** | General academic polishing with paragraph and sentence restructuring when useful |
-| **Strict token-preservation** | Minimal-diff editing with stronger mechanical preservation |
-| **Translation + polishing** | Chinese academic source to natural English without semantic strengthening |
-| **Verification** | Compare an original and revision without rewriting |
-| **Consistency audit** | Check terminology, notation, numerical relationships, and references |
+The `skills/` directory contains implemented skills; planned skills do not have placeholder directories.
 
 ## Horizon-Aurora
 
@@ -105,35 +64,24 @@ Version **1.0.0** is the first public release. See the [Aegis guide](skills/hori
 | **Fast audit** | Brief judgment of the largest risk, strongest alternative explanation, and minimum repair |
 | **Implementation AUTO / ON / OFF** | Check supplied artifacts automatically, explicitly request implementation review, or audit the manuscript only |
 
-## Horizon-Journal-Recommender
+## Horizon-Verse
 
-Horizon-Journal-Recommender builds evidence-backed submission shortlists for finished or near-finished manuscripts. It profiles the paper, filters a broad candidate pool, live-verifies the finalists, and ranks them as Reach, Core, and Backup targets.
+Horizon-Verse is the long-form, multi-chapter workflow profile in the Horizon family, designed for engineering and robotics manuscripts written in academic Chinese. It helps authors integrate staged sub-studies and modular research into a unified, chapter-interlocked manuscript with consistent notation and mutually supporting theory and experiments.
 
-Every recommended journal must be checked against official scope, current indexing and submission constraints, and recent related papers. OA/APC and review-speed claims remain source-attributed and explicitly uncertain when they cannot be verified.
+It addresses two common long-form failure modes:
 
-### Modes
+1. **Patchwork assembly**: standalone studies are placed side by side without explicit upstream–downstream interfaces, problem-to-chapter mapping, or trade-off-driven literature synthesis.
+2. **Cross-chapter drift and translationese**: separate sub-studies carry conflicting coordinate frames, transform conventions, or synonymous terms, while adapting English drafts introduces rigid passive syntax and inconsistent metrics across chapters.
 
-| Mode | Use case |
-|---|---|
-| **Recommendation** | Generate and rank a verified journal shortlist |
-| **Verification** | Check an existing shortlist or journal-fit claim |
-| **Single-journal fit** | Evaluate one named journal in depth |
-
-## Horizon-Jade
-
-Horizon-Jade polishes specified chapters of Chinese STEM master's and doctoral theses and checks terminology, notation, numerical bindings, references, and contributions across the supplied material. Word is the primary file workflow; pasted chapter text is also supported.
-
-It preserves claim strength in both directions, flags source uncertainties separately, supports sequential and parallel chapter structures, and maintains resumable context for multi-chapter work. Word editing and verification use document capabilities available in the host environment. Jade remains in testing; see the [skill entrypoint](skills/horizon-jade/SKILL.md).
+Verse pairs a **six-stage author-gated workflow** with **Writer–Reviewer role separation**. It pauses at explicit confirmation gates to lock the system mainline, three-level outline, and global notation/terminology table before drafting core chapters, then performs chapter-by-chapter de-shelling, causal-transition building, and independent review. It never overwrites source files or fabricates data and citations, surfacing unresolved items as explicit `[TODO]`, `[CITE]`, and `[VERIFY]` checklists. See the [skill entrypoint](skills/horizon-verse/SKILL.md) and [Chinese usage guide](skills/horizon-verse/使用须知.md).
 
 ### Modes
 
 | Mode | Use case |
 |---|---|
-| **Chapter polishing** | Improve progression and expression in specified Chinese thesis chapters |
-| **Minimal changes** | Correct necessary language issues while preserving paragraph organization |
-| **Structure and consistency review** | Check chapter roles, contributions, terminology, notation, and numerical consistency |
-| **English material adaptation** | Render supplied research material faithfully in academic Chinese |
-| **Verification** | Compare the source and revision without rewriting |
+| **Full gated workflow** | Plan and draft a multi-chapter manuscript end to end across all six author-confirmed stages |
+| **Single-chapter refactoring** | De-shell and adapt an existing standalone paper into a target chapter under a locked notation table |
+| **Independent review & alignment** | Audit theory–experiment closure, cross-chapter numerical/notation consistency, and Chinese prose flow |
 
 ## Install
 
@@ -142,21 +90,17 @@ It preserves claim strength in both directions, flags source uncertainties separ
 Ask the built-in installer to install a skill from its GitHub subdirectory:
 
 ```text
-$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-ember
-$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-afterglow
 $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-aurora
 $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-aegis
-$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-journal-recommender
+$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-verse
 ```
 
 After installation, Codex can select the appropriate skill automatically when a request matches its description. You can also invoke one explicitly:
 
 ```text
-$horizon-ember
-$horizon-afterglow
 $horizon-aurora
 $horizon-aegis
-$horizon-journal-recommender
+$horizon-verse
 ```
 
 ### Claude Code
@@ -165,33 +109,28 @@ Clone the repository and copy the skill directory into your personal skills dire
 
 ```bash
 git clone https://github.com/yujie-jason-zhang/horizon-academic-writing.git
-cp -r horizon-academic-writing/skills/horizon-ember ~/.claude/skills/
-cp -r horizon-academic-writing/skills/horizon-afterglow ~/.claude/skills/
 cp -r horizon-academic-writing/skills/horizon-aurora ~/.claude/skills/
 cp -r horizon-academic-writing/skills/horizon-aegis ~/.claude/skills/
-cp -r horizon-academic-writing/skills/horizon-journal-recommender ~/.claude/skills/
+cp -r horizon-academic-writing/skills/horizon-verse ~/.claude/skills/
 ```
 
 Copy only the skill or skills you want. For a project-local installation, use the project's `.claude/skills/` directory instead.
 
-Invoke a skill explicitly with `/horizon-ember`, `/horizon-afterglow`, `/horizon-aurora`, `/horizon-aegis`, or `/horizon-journal-recommender`, or let Claude select it from the request. The optional `agents/openai.yaml` files supply OpenAI UI metadata; Claude Code uses the shared `SKILL.md` and bundled resources and does not require that metadata.
+Invoke a skill explicitly with `/horizon-aurora`, `/horizon-aegis`, or `/horizon-verse`, or let Claude select it from the request. The optional `agents/openai.yaml` files supply OpenAI UI metadata; Claude Code uses the shared `SKILL.md` and bundled resources and does not require that metadata.
 
 ### Packaged-skill clients
 
-For clients that accept a skill folder or ZIP archive, package only the selected directory under `skills/`. The archive should contain a single top-level skill directory with `SKILL.md` and its applicable `agents/`, `references/`, or `scripts/` resources—not the entire repository.
+For clients that accept a skill folder or ZIP archive, package only the selected directory under `skills/`. The archive should contain a single top-level skill directory with `SKILL.md` and its applicable `agents/`, `references/`, `resources/`, or `scripts/` resources—not the entire repository.
 
 The same skill directory can be installed in Codex and Claude Code; separate platform-specific copies are not required.
 
-The skill itself is Markdown. Its optional preservation checker requires Python 3.9 or later and has no third-party dependencies.
+The skills themselves are Markdown. Aurora's optional preservation checker requires Python 3.9 or later and has no third-party dependencies.
 
 ## Usage
 
 Use ordinary task requests; no rigid command syntax is required.
 
 ```text
-Polish this paragraph for journal submission.
-润色这一段论文，保持技术含义不变。
-Use the surrounding paragraphs as context, but rewrite only the target paragraph.
 Polish the Methods section of this paper.
 帮我润色这篇论文的引言部分。
 Language-edit main.tex for journal submission. Keep the diff minimal.
@@ -202,63 +141,32 @@ Audit this manuscript before submission: which central claims can the evidence d
 请审查这篇论文的创新性、方法与数值一致性，以及证据是否足以支持结论。
 Compare the supplied implementation with the paper and flag mismatches that affect its claims.
 Give me a fast scientific audit without rewriting the manuscript.
-Recommend and verify target journals for this manuscript.
-请根据这篇论文推荐投稿期刊，并核实收录、OA/APC 和近期相关论文。
-Check whether this journal is a realistic submission target for my paper.
+请按 horizon-verse 工作流协助我规划多章节系统性长文，每到一个阶段门禁请停下来等我确认。
+全文目录和符号表已确定，请按阶段 5 将这篇单篇论文重构为全文的第 3 章，注意承接上一章输出并统一符号。
+请用独立审查视角检查这章初稿，重点核对理论描述与实验结果是否对应、术语符号是否统一，先输出问题清单。
 ```
 
 ## Preservation checker
 
-`check_preservation.py` compares an original with a candidate and reports changes in the protected layer. It catches mechanical loss; it does not prove semantic fidelity or replace a careful diff review.
+Aurora's `check_preservation.py` compares an original with a candidate and reports changes in the protected layer. It catches mechanical loss; it does not prove semantic fidelity or replace a careful diff review.
 
 ```bash
-# One-paragraph polishing
-python3 skills/horizon-ember/scripts/check_preservation.py \
-  original.tex polished.tex --reader-oriented
-
 # Reader-oriented polishing
-python3 skills/horizon-afterglow/scripts/check_preservation.py \
+python3 skills/horizon-aurora/scripts/check_preservation.py \
   original.tex polished.tex --reader-oriented
 
 # Strict token preservation
-python3 skills/horizon-afterglow/scripts/check_preservation.py \
+python3 skills/horizon-aurora/scripts/check_preservation.py \
   original.tex polished.tex
 
-# Aurora: multi-file LaTeX project with independent source/candidate copies
+# Multi-file LaTeX project with independent source/candidate copies
 python3 skills/horizon-aurora/scripts/check_preservation.py \
   original/main.tex candidate/main.tex --project --reader-oriented
 ```
 
-The checkers compare protected TeX structures, citation and reference keys, mathematics, and recognized numerical tokens. Semantic numerical bindings still require manual review. Aurora reports placeholder keys, hard-coded numbering, and reference-name style as advisories; it also provides `--protect-command NAME=N` and `--translation` with explicit manual-review boundaries. Run a checker's `--help` for its modes and flags.
+The checker compares protected TeX structures, citation and reference keys, mathematics, and recognized numerical tokens. Semantic numerical bindings still require manual review. Aurora reports placeholder keys, hard-coded numbering, and reference-name style as advisories; it also provides `--protect-command NAME=N` and `--translation` with explicit manual-review boundaries. Run `--help` for all modes and flags.
 
 Run Aurora's bundled regression tests with `python3 skills/horizon-aurora/scripts/test_check_preservation.py`.
-
-## How Ember works
-
-```text
-Understand paragraph → Lock meaning → Diagnose local flow
-                     → One integrated rewrite → Verify
-                     → Paragraph reread → Targeted repair
-```
-
-Ember keeps the paragraph as the editing unit: sentences are changed in service of the paragraph, while surrounding text remains context only.
-
-## How Afterglow works
-
-```text
-Understand → Lock meaning → Diagnose → One integrated rewrite
-           → Verify → Global reader pass → Targeted repair → Optional audit
-```
-
-Its priorities are ordered deliberately:
-
-1. Technical fidelity
-2. Discourse coherence
-3. Reader clarity
-4. Natural academic voice
-5. Surface polish
-
-A lower-priority improvement must never damage a higher-priority one.
 
 ## How Aurora works
 
@@ -280,6 +188,16 @@ Inventory manuscript and artifacts → Extract core claims → Verify prior work
 
 The audit distinguishes observed defects from unchecked material and tests only the evidence requirements implied by each claim. Its report prioritizes major scientific risks; it does not treat additional experiments as the only path to repair.
 
+## How Verse works
+
+```text
+Inventory studies & lock mainline [Gate 1] → Three-level outline & chapter interfaces [Gate 2]
+    → Freeze global notation & terms [Gate 3] → Argument-driven introduction [Gate 4]
+    → Per-chapter refactoring + independent review → Full-manuscript synthesis & metric alignment
+```
+
+Verse enforces explicit author confirmation gates before drafting technical chapters and separates drafting from review so cross-chapter notation, causal transitions, and reported metrics remain aligned end to end.
+
 ## Repository layout
 
 ```text
@@ -289,26 +207,6 @@ The audit distinguishes observed defects from unchecked material and tests only 
 ├── LICENSE
 ├── CHANGELOG.md
 └── skills/
-    ├── horizon-ember/
-    │   ├── SKILL.md
-    │   ├── agents/
-    │   │   └── openai.yaml
-    │   ├── references/
-    │   │   ├── fidelity_and_tex.md
-    │   │   └── paragraph_writing.md
-    │   └── scripts/
-    │       └── check_preservation.py
-    ├── horizon-afterglow/
-    │   ├── SKILL.md
-    │   ├── agents/
-    │   │   └── openai.yaml
-    │   ├── references/
-    │   │   ├── context_and_workflow.md
-    │   │   ├── fidelity_and_tex.md
-    │   │   ├── quality_control.md
-    │   │   └── writing_rules.md
-    │   └── scripts/
-    │       └── check_preservation.py
     ├── horizon-aurora/
     │   ├── SKILL.md
     │   ├── agents/
@@ -332,24 +230,17 @@ The audit distinguishes observed defects from unchecked material and tests only 
     │       ├── implementation-fidelity.md
     │       ├── method-consistency.md
     │       └── validation-audit.md
-    ├── horizon-jade/
-    │   ├── SKILL.md
-    │   ├── agents/
-    │   │   └── openai.yaml
-    │   └── references/
-    │       ├── chinese_discourse.md
-    │       ├── context_and_workflow.md
-    │       ├── quality_control.md
-    │       ├── scientific_fidelity.md
-    │       ├── section_guidance.md
-    │       ├── thesis_mode.md
-    │       └── word_workflow.md
-    └── horizon-journal-recommender/
+    └── horizon-verse/
         ├── SKILL.md
+        ├── 使用须知.md
         ├── agents/
         │   └── openai.yaml
-        └── references/
-            └── journal_recommendation_guide.md
+        ├── references/
+        │   ├── 01_mainline_and_toc.md
+        │   ├── 02_intro_and_notation.md
+        │   └── 03_writing_and_review.md
+        └── resources/
+            └── notation_template.md
 ```
 
 Each released skill lives directly under `skills/`, and its directory name matches the `name` in its `SKILL.md` frontmatter.
@@ -359,13 +250,12 @@ Each released skill lives directly under `skills/`, and its directory name match
 The repository uses skill-scoped semantic version tags:
 
 ```text
-horizon-ember-v1.0.0
-horizon-afterglow-v1.1.0
+horizon-aurora-v1.0.0
 horizon-aegis-v1.0.0
-horizon-journal-recommender-v1.0.0
+horizon-verse-v1.0.0
 ```
 
-This keeps releases unambiguous as more Horizon skills are added.
+This keeps releases unambiguous as Horizon skills evolve.
 
 ## Changelog
 
