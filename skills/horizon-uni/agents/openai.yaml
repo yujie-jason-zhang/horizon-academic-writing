@@ -1,4 +1,4 @@
 interface:
   display_name: "Horizon Uni"
-  short_description: "End-to-end workflow for SCI/IEEE English research papers with fidelity scripts"
-  default_prompt: "Use $horizon-uni to draft, natively re-author, polish, or review my SCI/IEEE English manuscript while aligning claims, notation, and theory-experiment consistency."
+  short_description: "Structured workflow for SCI/IEEE English research papers"
+  default_prompt: "Use $horizon-uni to draft, natively re-author, polish, or review my SCI/IEEE English manuscript with aligned storyline, notation, and claims."
