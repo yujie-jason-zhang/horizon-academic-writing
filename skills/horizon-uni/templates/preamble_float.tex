@@ -1,0 +1,26 @@
+% preamble_float.tex -- SCI / IEEE (IEEEtran, elsarticle, etc.) compact two-column/single-column float tuning
+% Paste into manuscript or supplementary preamble before \begin{document}
+
+\usepackage{placeins} % Use \FloatBarrier before \section in Supplementary Material to prevent float pile-up
+
+% Compact float ratios to eliminate half-empty pages and keep figures/tables near their first reference
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.80}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\dblfloatpagefraction}{0.80}
+\setcounter{topnumber}{4}
+\setcounter{bottomnumber}{3}
+\setcounter{totalnumber}{6}
+\setcounter{dbltopnumber}{3}
+
+% Practical layout recipes (reference when formatting figures & tables):
+% 1. Multi-panel wide figure height cap (prevents pushing all text off the page):
+%    \includegraphics[width=0.96\textwidth,height=0.36\textheight,keepaspectratio]{fig.pdf}
+% 2. Wide comparison table auto-fit (works identically inside single-column table and double-column table*):
+%    \resizebox{\linewidth}{!}{\begin{tabular}{...} ... \end{tabular}}
+% 3. Cropped vector PDF hygiene:
+%    Clean hidden off-box text streams via: pdftocairo -pdf raw_crop.pdf clean_fig.pdf
+% 4. Minimalist captions & zero tablenotes:
+%    Keep \caption{...} to a crisp noun phrase + subfigure labels; integrate necessary legend/metric notes into first prose mention.

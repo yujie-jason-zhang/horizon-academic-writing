@@ -1,0 +1,33 @@
+% claimmarks.tex -- Uni claim (\clm) & explanation (\why) inline markup (pdflatex / xelatex / lualatex safe)
+%
+% Usage: place \input{claimmarks} right before \begin{document}
+%   \clm[C1: Tab.~II]{...}      marks an empirical/theoretical claim (rendered in red)
+%   \why[Sec.~IV-C]{...}        marks a physical/mathematical explanation (rendered in teal)
+% Bracket conventions:
+%   - C1, C2...: cross-section claim ID (reuse the same ID in Abstract, Intro, Exp, Conclusion)
+%   - trailing "?": strength calibrated by Agent from evidence; author should review first
+%   - "AUTHOR" / "VERIFY: ..." / "GAP: ...": missing evidence or calibration alert requiring author decision
+%   - \detokenize protects underscores (e.g., eval_run1.csv) from causing math-mode errors.
+%
+% Before blind submission: switch \claimmarkstrue -> \claimmarksfalse to hide all colors/tags with zero layout shift,
+% OR run: python3 scripts/claims_sheet.py paper.tex --strip paper_clean.tex
+
+\ifdefined\clm \errmessage{claimmarks: \string\clm\space is already defined}\fi
+\ifdefined\why \errmessage{claimmarks: \string\why\space is already defined}\fi
+\newif\ifclaimmarks
+\claimmarkstrue
+\RequirePackage{xcolor}
+\definecolor{UNIclaimred}{RGB}{192,28,40}
+\definecolor{UNIwhyteal}{RGB}{0,118,129}
+\newcommand{\UNIclaimmark}[3]{%
+  \leavevmode
+  \ifclaimmarks
+    {\color{#1}#3}%
+    \if\relax\detokenize{#2}\relax\else
+      \textsuperscript{\normalfont\scriptsize\color{#1}[\detokenize{#2}]}%
+    \fi
+  \else
+    #3%
+  \fi}
+\DeclareRobustCommand{\clm}[2][]{\UNIclaimmark{UNIclaimred}{#1}{#2}}
+\DeclareRobustCommand{\why}[2][]{\UNIclaimmark{UNIwhyteal}{#1}{#2}}

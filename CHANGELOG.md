@@ -6,15 +6,12 @@ All notable public changes to the Horizon academic-writing skills are documented
 
 ### Added
 
+- Added **Horizon-Uni 1.0.0**, an end-to-end workflow skill for SCI/IEEE English research papers combining Chinese control-plane interaction, native English authoring/re-authoring, Writer–Reviewer role isolation, and four zero-dependency Python verification scripts (`style_metrics.py`, `claims_sheet.py`, `check_preservation.py`, `bib_audit.py`).
 - Added **Horizon-Verse 1.0.0**, a six-stage author-gated workflow skill for structuring, refactoring, and reviewing long-form, multi-chapter technical manuscripts in academic Chinese, with upfront global notation/terminology locking and Writer–Reviewer role separation.
-- Added **Horizon-Aurora 1.0.0** for manuscript-level polishing, cross-section claim alignment, section-aware guidance, and focused consistency review, with six editing and review modes.
-- Added final-artifact fidelity verification, independent source/candidate project handling, and explicit full/partial coverage reporting.
-- Added Aurora checker protection for preambles and supported table alignment, required traversal for included files, citation/reference-only reordering, advisory style findings, custom macro registration, and translation-aware quantity checks with documented manual-review boundaries.
-- Added 36 CLI regression tests covering preservation, project traversal, translation, and custom macro handling.
 
 ### Removed
 
-- Retired **Horizon-Ember**, **Horizon-Afterglow**, **Horizon-Aegis**, and **Horizon-Journal-Recommender** from the active `skills/` lineup (historical release tags remain preserved).
+- Retired **Horizon-Ember**, **Horizon-Afterglow**, **Horizon-Aurora**, **Horizon-Aegis**, and **Horizon-Journal-Recommender** from the active `skills/` lineup (historical release tags remain preserved).
 
 ## [Horizon-Aegis 1.0.0] — 2026-09-17
 

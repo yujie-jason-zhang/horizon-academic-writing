@@ -5,42 +5,37 @@
 [![Agent Skills](https://img.shields.io/badge/Agent-Skills-4B5563.svg)](https://agentskills.io)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 
-Horizon Academic Writing 是一个持续发展的 Agent Skills 系列，面向严谨、上下文感知的学术写作与长篇幅技术论文工作流。
+Horizon Academic Writing 是一个面向严谨学术写作的 Agent Skills 系列，覆盖 SCI / IEEE 英文期刊与会议论文全流程，以及中文长篇幅、多章节系统性技术论文工作流。
 
-Horizon 将学术写作视为技术沟通，而不是一般性的文本生成。其 Skills 在改善可读性、结构连贯性与工作流质量的同时，着重保护论断、证据、不确定性、数值关系、引文、数学内容和受保护的 LaTeX。
+Horizon 将学术写作视为技术沟通，而不是一般性的文本生成。其 Skills 通过门禁式人机协同、前置符号与术语锁定、“写作—审查”角色隔离及零依赖核验脚本，在提升叙事质感与结构连贯性的同时，严格保护论断、证据、数值关系、引文、数学公式与受保护的 LaTeX 结构。
 
 ## Skills
 
 | Skill | 状态 | 重点 |
 |---|---|---|
-| **Horizon-Aurora** | 可用 | 全文润色、跨章节主张对齐与最终保真核查 |
+| **Horizon-Uni** | 可用 | 面向 SCI / IEEE 英文学术论文的全流程起草、原生重铸润色与独立盲审工作流 |
 | **Horizon-Verse** | 可用 | 面向中文长篇幅、多章节系统性论文的门禁式写作与审校工作流 |
 
 `skills/` 目录收录当前公开维护的已实现 Skills，不为计划中的 Skills 设置占位目录。
 
-## Horizon-Aurora
+## Horizon-Uni
 
-Horizon-Aurora 是 Horizon 系列中的全文润色工具。它可以润色英文学术论文，将中文学术文本翻译成英文，也可以直接处理 LaTeX/TeX 项目。
+Horizon-Uni 是 Horizon 系列面向 SCI / IEEE 英文期刊与顶会论文（如 *IEEE T-RO, IJRR, RA-L, T-IM, Optics Express, Measurement, ICRA, IROS*）的全流程工作流，覆盖机器人、精密光学测量、多传感器标定、SLAM、控制与工程领域。
 
-它主要解决两类全文编辑问题：
+它主要解决两类英文论文写作痛点：
 
-1. **孤立的局部修改**：单段文字有所改善，但术语、论断强度或适用范围在不同章节间发生偏移。
-2. **不完整的最终核查**：只检查了中间版本，后续修复或包含文件没有得到验证。
+1. **中式逐句翻译腔与“代码说明书病”**：先写中文再逐句对译导致英文信息流生硬、小节开头突兀，且把核心科学机理淹没在底层工程管线细节中。
+2. **源材料未经校准与主张漂移**：默认草稿或代码天然无误，容易遗留公式与实验不自洽、悬空模块、主张过满，以及摘要、表格与结论之间的数字漂移。
 
-Aurora 先进行一次整合式改写，再执行保真核查、全局读者通读与主张对齐、定点修复、重点一致性审查和最终核查。它保护科学含义，不评估创新性、不重新设计贡献，也不修复科学论证本身尚不稳定的论文。
-
-1.0.0 版提供分章节指导、独立的原稿与候选项目管理，以及明确的全文／部分覆盖报告。检查器支持导言区和表格保护、自定义宏登记及翻译场景下的数值核查，并说明需要人工复核的范围。
+Uni 采用**“中文控盘交互 + 英文母语原生直出”**与**“写作—审查”双角色隔离**机制：Storyline、符号术语锁死表、段落因果提纲、贡献点/Highlights 备选与《作者待定清单》全用中文与作者对齐；正文按英语母语信息流原生起草或重铸，并配套四支零第三方依赖的 Python 核验脚本，覆盖文风节奏、`\clm`/`\why` 主张与跨节数字检查、TeX 保真比对及 `.bib` 离线体检。详见 [技能入口](skills/horizon-uni/SKILL.md) 与 [使用须知](skills/horizon-uni/使用须知.md)。
 
 ### 模式
 
 | 模式 | 使用场景 |
 |---|---|
-| **读者导向** | 全文润色，改善段落推进并核对跨章节主张 |
-| **严格 token 保留** | 最小差异编辑和更强的机械保真 |
-| **翻译加润色** | 将中文学术文本转换为自然英文，但不强化原文含义 |
-| **核查** | 比较原文与修订稿，不进行改写 |
-| **一致性审查** | 检查术语、符号、数值关系和反复出现的主张 |
-| **仅诊断** | 识别高影响的可读性和保真问题，不进行改写 |
+| **起草模式** | 基于提纲、实验表、代码或笔记，先用中文锁死主线与符号术语表，再逐节原生起草 `.tex` |
+| **润色 / 原生重铸模式** | 将中文初稿抽离事实后原生重铸为顶刊级英文，或对已有英文 `.tex` 初稿执行单轮精准打磨 |
+| **复查模式** | 仅以独立 Reviewer 视角运行脚本与理实校准，输出中文诊断清单与核查附件，不改原稿 |
 
 ## Horizon-Verse
 
@@ -68,14 +63,14 @@ Verse 采用**六阶段门禁式工作流**与**“写作—审查”双角色�
 使用内置 Skill 安装器，从 GitHub 子目录安装所需 Skill：
 
 ```text
-$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-aurora
+$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-uni
 $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-verse
 ```
 
 安装后，当请求与 Skill 描述匹配时，Codex 可以自动选择相应 Skill；也可以显式调用：
 
 ```text
-$horizon-aurora
+$horizon-uni
 $horizon-verse
 ```
 
@@ -85,69 +80,72 @@ $horizon-verse
 
 ```bash
 git clone https://github.com/yujie-jason-zhang/horizon-academic-writing.git
-cp -r horizon-academic-writing/skills/horizon-aurora ~/.claude/skills/
+cp -r horizon-academic-writing/skills/horizon-uni ~/.claude/skills/
 cp -r horizon-academic-writing/skills/horizon-verse ~/.claude/skills/
 ```
 
 只需复制自己需要的 Skill。若要在单个项目中安装，请改用项目内的 `.claude/skills/` 目录。
 
-可以通过 `/horizon-aurora` 或 `/horizon-verse` 显式调用 Skill，也可以让 Claude 根据请求自动选择。可选的 `agents/openai.yaml` 文件用于 OpenAI 界面元数据；Claude Code 使用共用的 `SKILL.md` 和随附资源，不依赖该元数据。
+可以通过 `/horizon-uni` 或 `/horizon-verse` 显式调用 Skill，也可以让 Claude 根据请求自动选择。可选的 `agents/openai.yaml` 文件用于 OpenAI 界面元数据；Claude Code 使用共用的 `SKILL.md` 和随附资源，不依赖该元数据。
 
 ### 支持 Skill 文件夹或 ZIP 的客户端
 
-如果客户端接受 Skill 文件夹或 ZIP，只打包 `skills/` 下所选的 Skill 目录。压缩包内应包含一个顶层 Skill 目录，其中含有 `SKILL.md` 和实际使用的 `agents/`、`references/`、`resources/` 或 `scripts/` 资源，而不是整个仓库。
+如果客户端接受 Skill 文件夹或 ZIP，只打包 `skills/` 下所选的 Skill 目录。压缩包内应包含一个顶层 Skill 目录，其中含有 `SKILL.md` 和实际使用的 `agents/`、`references/`、`resources/`、`templates/` 或 `scripts/` 目录，而不是整个仓库。
 
 同一份 Skill 目录可以同时安装到 Codex 和 Claude Code，不需要维护不同平台的副本。
 
-Skill 本身由 Markdown 构成。Aurora 随附的可选保真检查器要求 Python 3.9 或更高版本，不依赖第三方包。
+Skill 本身由 Markdown 构成。Horizon-Uni 随附的四支核验脚本要求 Python 3.9 或更高版本，仅使用标准库，不依赖第三方包。
 
 ## 使用示例
 
 直接用自然语言描述任务即可，无需固定命令格式。
 
 ```text
-Polish the Methods section of this paper.
-帮我润色这篇论文的引言部分。
-Language-edit main.tex for journal submission. Keep the diff minimal.
-Translate this Chinese abstract into English and polish it.
-Fix the AI-sounding voice without changing any claims.
-Check whether this revision changed any numbers, citations, or equations.
+用 horizon-uni 起草模式。目标投 IEEE RA-L，请先根据我的实验表和代码用中文整理 Storyline、符号术语锁死表和段落因果提纲，先不写正文。
+用 horizon-uni 润色/重铸模式将这篇中文初稿原生重铸为目标期刊风格的英文 .tex，并提供贡献点与 Highlights 备选。
+Polish paper.tex with horizon-uni: tighten narrative flow, fix abrupt section openings, and run the preservation checker.
+用 horizon-uni 复查模式体检 paper.tex 和 refs.bib，核对公式与实验数据闭环，只输出中文诊断清单，不改原稿。
 请按 horizon-verse 工作流协助我规划多章节系统性长文，每到一个阶段门禁请停下来等我确认。
 全文目录和符号表已确定，请按阶段 5 将这篇单篇论文重构为全文的第 3 章，注意承接上一章输出并统一符号。
 请用独立审查视角检查这章初稿，重点核对理论描述与实验结果是否对应、术语符号是否统一，先输出问题清单。
 ```
 
-## 保真检查器
+## 核验脚本
 
-Aurora 的 `check_preservation.py` 比较原始文本和候选文本，报告受保护层中的变化。它能够发现机械性丢失，但不能证明语义完全保真，也不能取代仔细的差异审查。
+Horizon-Uni 在 `skills/horizon-uni/scripts/` 下提供四支零第三方依赖的 Python 3.9+ 脚本：
 
 ```bash
-# 读者导向润色
-python3 skills/horizon-aurora/scripts/check_preservation.py \
-  original.tex polished.tex --reader-oriented
+# 1. 英文文风、句长节奏、补丁腔/生硬节首、术语黑名单与 Highlights (<=85字符) 核验
+python3 skills/horizon-uni/scripts/style_metrics.py paper_revised.tex \
+  --compare paper_orig.tex --terms notation_terms.md
+python3 skills/horizon-uni/scripts/style_metrics.py --highlights highlights.txt
 
-# 严格 token 保留
-python3 skills/horizon-aurora/scripts/check_preservation.py \
-  original.tex polished.tex
+# 2. 抽取 \clm / \why 主张表、检查跨章节同编号数字一致性，或投稿前一键剥离标记
+python3 skills/horizon-uni/scripts/claims_sheet.py paper_revised.tex \
+  --sheet claim_sheet.md --check-numbers
+python3 skills/horizon-uni/scripts/claims_sheet.py paper_revised.tex \
+  --strip paper_clean.tex
 
-# 使用独立原稿与候选副本的多文件 LaTeX 项目
-python3 skills/horizon-aurora/scripts/check_preservation.py \
-  original/main.tex candidate/main.tex --project --reader-oriented
+# 3. 改稿前后数字、公式、引用与 TeX 结构保真检查（原生兼容 \clm / \why 标记）
+python3 skills/horizon-uni/scripts/check_preservation.py \
+  paper_orig.tex paper_revised.tex --reader-oriented
+
+# 4. BibTeX 离线体检与带引用句子原文诚实度核验表生成
+python3 skills/horizon-uni/scripts/bib_audit.py refs.bib \
+  --tex paper_revised.tex --table bib_check.md --claims cite_check.md
 ```
 
-检查器比较受保护的 TeX 结构、引文键和交叉引用键、数学内容及可识别的数值 token；数值与科学含义的绑定仍需人工核对。Aurora 将占位符键、硬编码编号和引用名称风格作为提示处理，并提供 `--protect-command NAME=N` 与 `--translation`，明确需要人工复核的范围。运行 `--help` 可以查看全部模式和参数。
+运行任一脚本的 `--help` 可查看全部参数。脚本用于捕捉机械偏差与生成核查表，语义保真仍需作者复核。
 
-运行 `python3 skills/horizon-aurora/scripts/test_check_preservation.py` 可以执行 Aurora 随附的回归测试。
-
-## Aurora 的工作流程
+## Uni 的工作流程
 
 ```text
-全局理解 → 锁定含义 → 诊断 → 一次整合式改写
-    → 保真核查 → 全局读者通读与主张对齐
-    → 定点修复 → 重点一致性审查 → 最终核查
+中文对齐主线、符号术语表与段落因果提纲 [门禁1]
+    → 英文母语原生起草或重铸（植入 \clm / \why 锚点）
+    → 独立 Reviewer 复查 + 四支脚本核验 → 无痕内生修订与交付
 ```
 
-Aurora 在章节之间保持论文级上下文，并在全部修复完成后核查最终交付文件。全文或部分覆盖状态以实际完成阅读、编辑与验证的材料为准。
+Uni 在控制层用中文降低逻辑与主张拍板门槛，在正文层按英文母语信息流原生直出，并在交付前完成主张、数值、引文与 TeX 保真校验。
 
 ## Verse 的工作流程
 
@@ -168,19 +166,29 @@ Verse 在动笔撰写核心技术章节前通过门禁机制确认全局架构�
 ├── LICENSE
 ├── CHANGELOG.md
 └── skills/
-    ├── horizon-aurora/
+    ├── horizon-uni/
     │   ├── SKILL.md
+    │   ├── 使用须知.md
     │   ├── agents/
     │   │   └── openai.yaml
     │   ├── references/
-    │   │   ├── context_and_workflow.md
-    │   │   ├── fidelity_and_tex.md
-    │   │   ├── quality_control.md
-    │   │   ├── section_guidance.md
-    │   │   └── writing_rules.md
-    │   └── scripts/
-    │       ├── check_preservation.py
-    │       └── test_check_preservation.py
+    │   │   ├── citations.md
+    │   │   ├── claims.md
+    │   │   ├── drafting.md
+    │   │   ├── examples.md
+    │   │   ├── exemplars.md
+    │   │   ├── review_and_fidelity.md
+    │   │   ├── storyline.md
+    │   │   └── writing_model.md
+    │   ├── scripts/
+    │   │   ├── bib_audit.py
+    │   │   ├── check_preservation.py
+    │   │   ├── claims_sheet.py
+    │   │   └── style_metrics.py
+    │   └── templates/
+    │       ├── claimmarks.tex
+    │       ├── notation_and_terms_template.md
+    │       └── preamble_float.tex
     └── horizon-verse/
         ├── SKILL.md
         ├── 使用须知.md
@@ -201,7 +209,7 @@ Verse 在动笔撰写核心技术章节前通过门禁机制确认全局架构�
 仓库使用 Skill 范围的语义化版本标签：
 
 ```text
-horizon-aurora-v1.0.0
+horizon-uni-v1.0.0
 horizon-verse-v1.0.0
 ```
 

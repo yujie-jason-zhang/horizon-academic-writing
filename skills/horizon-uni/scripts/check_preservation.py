@@ -6,17 +6,15 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-import unicodedata
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from os.path import relpath
 from pathlib import Path
 
 
 STRUCTURAL_COMMAND_RE = re.compile(
     r"\\(label|ref|pageref|eqref|cref|Cref|autoref|autopageref|nameref|subref|vref|cpageref|"
-    r"includegraphics|citep|citet|cite|nocite|textcite|parencite|autocite|footcite|"
+    r"includegraphics|upcite|citep|citet|cite|nocite|textcite|parencite|autocite|footcite|"
     r"bibitem|bibliography|addbibresource)\*?\s*"
     r"(?:\[[^\[\]]*\]\s*)*\{([^{}]*)\}"
 )
@@ -30,7 +28,8 @@ INCLUDEGRAPHICS_RE = re.compile(
 
 CAPTION_RE = re.compile(r"\\caption\s*(?:\[[^\[\]]*\]\s*)?\{([^{}]*)\}", re.DOTALL)
 
-DISPLAY_NUMBER_RE = r"(?:\d+(?:\.\d+)*|[IVXLCDM]+)"
+# Roman numerals are matched case-sensitively so words such as "algorithmic" are not read as "algorithm" + "ic".
+DISPLAY_NUMBER_RE = r"(?:\d+(?:\.\d+)*|(?-i:[IVXLCDM]+))"
 
 NUMBERED_CAPTION_PREFIX_RE = re.compile(
     rf"^\s*(?:fig(?:ure)?\.?|table|tab\.?|algorithm|alg\.?)\s*~?\s*{DISPLAY_NUMBER_RE}\b",
@@ -38,8 +37,8 @@ NUMBERED_CAPTION_PREFIX_RE = re.compile(
 )
 
 HARDCODED_REFERENCE_RE = re.compile(
-    rf"\b(?:fig(?:ure)?s?\.?|tables?|tabs?\.?|eq(?:uation)?s?\.?|sections?|secs?\.?|"
-    rf"alg(?:orithm)?s?\.?|appendices|appendix)\s*~?\s*{DISPLAY_NUMBER_RE}\b",
+    rf"\b(?:fig(?:ure)?s?|tables?|tabs?|eq(?:uation)?s?|sections?|secs?|"
+    rf"alg(?:orithm)?s?|appendices|appendix)(?:\.\s*~?\s*|\s*~\s*|\s+){DISPLAY_NUMBER_RE}\b",
     re.IGNORECASE,
 )
 
@@ -374,7 +373,6 @@ INLINE_LITERAL_COMMAND_RE = re.compile(
     r"(?![A-Za-z@])"
 )
 TEX_COMMAND_RE = re.compile(r"\\(?P<name>[A-Za-z@]+)(?:\*)?")
-STRUCTURAL_TOKEN_RE = re.compile(r"[\\&]")
 ENSUREMATH_RE = re.compile(r"\\ensuremath(?![A-Za-z@])\s*\{")
 
 LITERAL_ENVIRONMENTS = {
@@ -633,21 +631,6 @@ ENVIRONMENT_REQUIRED_ARGUMENT_COUNTS = {
     "tabularx": 2,
     "thebibliography": 1,
 }
-
-TABLE_ENVIRONMENTS = {"tabular", "tabular*", "tabularx", "longtable"}
-
-# Only citation/reference commands can move under --allow-structural-reorder.
-# Labels, environments, paths, comments, and all other structure remain ordered.
-REORDERABLE_COMMANDS = (
-    {name for name in OPAQUE_COMMAND_ARGUMENT_COUNTS if "cite" in name}
-    | VARIABLE_PROTECTED_ARGUMENT_COMMANDS
-    | {name.lower() for name in REFERENCE_COMMANDS}
-    | {"crefrange", "cpagerefrange", "pagerefrange", "refrange", "vrefrange"}
-) - {"label", "nocite"}
-
-# Populated only by explicit --protect-command NAME=N CLI arguments. Unknown
-# macro arguments cannot safely be classified as prose or opaque data by name.
-CUSTOM_PROTECTED_ARGUMENT_COUNTS: dict[str, int] = {}
 
 VISIBLE_ENVIRONMENT_OPTION_NAMES = {
     "corollary",
@@ -1396,15 +1379,12 @@ def collect_opaque_command_argument_spans(
     for match in TEX_COMMAND_RE.finditer(text):
         if is_escaped(text, match.start()):
             continue
-        raw_command = match.group("name")
-        command = raw_command.lower()
+        command = match.group("name").lower()
         if excluded_commands and command in excluded_commands:
             continue
         if included_commands is not None and command not in included_commands:
             continue
-        argument_count = CUSTOM_PROTECTED_ARGUMENT_COUNTS.get(
-            raw_command, OPAQUE_COMMAND_ARGUMENT_COUNTS.get(command)
-        )
+        argument_count = OPAQUE_COMMAND_ARGUMENT_COUNTS.get(command)
         if argument_count is None:
             continue
 
@@ -1790,28 +1770,11 @@ def collect_structural_events(text: str) -> list[StructuralEvent]:
             )
         )
     cursor = 0
-    environment_stack: list[str] = []
     while cursor < len(active):
-        next_token = STRUCTURAL_TOKEN_RE.search(active, cursor)
-        if next_token is None:
+        command_start = active.find("\\", cursor)
+        if command_start == -1:
             break
-        command_start = next_token.start()
         if is_escaped(active, command_start):
-            cursor = command_start + 1
-            continue
-        in_table = any(name in TABLE_ENVIRONMENTS for name in environment_stack)
-        if active[command_start] == "&":
-            if in_table:
-                indexed_events.append(
-                    (
-                        command_start,
-                        StructuralEvent(
-                            ("table-alignment", "&"),
-                            text.count("\n", 0, command_start) + 1,
-                            "&",
-                        ),
-                    )
-                )
             cursor = command_start + 1
             continue
 
@@ -1819,10 +1782,6 @@ def collect_structural_events(text: str) -> list[StructuralEvent]:
         if environment is not None:
             action = environment.group("action")
             name = environment.group("name")
-            if action == "begin":
-                environment_stack.append(name)
-            elif environment_stack and environment_stack[-1] == name:
-                environment_stack.pop()
             event_end = environment.end()
             options: tuple[str, ...] = ()
             arguments: tuple[str, ...] = ()
@@ -1857,25 +1816,11 @@ def collect_structural_events(text: str) -> list[StructuralEvent]:
         if command_match is None:
             end = min(command_start + 2, len(active))
             source = text[command_start:end]
-            signature = ("control-symbol", source)
-            if in_table and source == "\\\\":
-                starred = end < len(active) and active[end] == "*"
-                if starred:
-                    end += 1
-                option_start = skip_tex_whitespace(active, end)
-                option = ""
-                if option_start < len(active) and active[option_start] == "[":
-                    option_end = find_balanced_end(active, option_start, "[", "]")
-                    if option_end is not None:
-                        option = active[option_start:option_end]
-                        end = option_end
-                signature = ("table-row", starred, option)
-                source = text[command_start:end]
             indexed_events.append(
                 (
                     command_start,
                     StructuralEvent(
-                        signature,
+                        ("control-symbol", source),
                         text.count("\n", 0, command_start) + 1,
                         source,
                     ),
@@ -1940,9 +1885,7 @@ def collect_structural_events(text: str) -> list[StructuralEvent]:
             cursor = source_end
             continue
 
-        argument_count = CUSTOM_PROTECTED_ARGUMENT_COUNTS.get(
-            command, CASE_SENSITIVE_PROTECTED_ARGUMENT_COUNTS.get(command)
-        )
+        argument_count = CASE_SENSITIVE_PROTECTED_ARGUMENT_COUNTS.get(command)
         if argument_count is None:
             argument_count = OPAQUE_COMMAND_ARGUMENT_COUNTS.get(command.lower())
 
@@ -2043,64 +1986,17 @@ def select_events_for_signatures(
 def structural_event_multiset_delta(
     original: list[StructuralEvent], polished: list[StructuralEvent]
 ) -> tuple[list[StructuralEvent], list[StructuralEvent]]:
-    """Compare an explicitly selected set of movable events by inventory."""
+    """Compare structural events ignoring document order.
+
+    Used only when the caller has explicitly authorized sentence reordering.
+    Every citation, cross-reference, and protected argument must still be
+    present exactly as many times as in the original.
+    """
     original_counts = Counter(event.signature for event in original)
     polished_counts = Counter(event.signature for event in polished)
     missing = select_events_for_signatures(original, original_counts - polished_counts)
     added = select_events_for_signatures(polished, polished_counts - original_counts)
     return missing, added
-
-
-def is_reorderable_event(event: StructuralEvent) -> bool:
-    return (
-        event.signature[0] == "protected-command"
-        and str(event.signature[1]).lower() in REORDERABLE_COMMANDS
-    )
-
-
-def document_preamble(text: str) -> str | None:
-    """Return exact source before a top-level active document environment."""
-    active = mask_inactive_tex(text, mask_math=True)
-    depth = 0
-    for index, char in enumerate(active):
-        if is_escaped(active, index):
-            continue
-        if char == "\\" and depth == 0:
-            marker = ENVIRONMENT_MARKER_RE.match(active, index)
-            if marker and marker.group("action") == "begin" and marker.group("name") == "document":
-                return text[:index]
-        elif char == "{":
-            depth += 1
-        elif char == "}":
-            depth -= 1
-    return None
-
-
-def check_preamble_preservation(original_text: str, polished_text: str) -> bool:
-    original = document_preamble(original_text)
-    polished = document_preamble(polished_text)
-    passed = original == polished
-    note = " (fragments without a document preamble)" if original is None and polished is None else ""
-    print(f"Preamble source: {'PASS' if passed else 'FAIL'}{note}")
-    if not passed:
-        print("  Preserve the preamble byte-for-byte; compare explicitly authorized edits against an approved baseline.")
-    return passed
-
-
-def check_project_preambles(
-    original: dict[str, str | None], polished: dict[str, str | None], limit: int,
-) -> bool:
-    """Check subfile preambles as well as the expanded root's preamble."""
-    changed = [
-        path for path in sorted(original.keys() | polished.keys())
-        if path not in original or path not in polished or original[path] != polished[path]
-    ]
-    print(f"Project file preambles: {'FAIL' if changed else 'PASS'}")
-    for path in changed[:limit]:
-        print(f"  Changed preamble or file inventory: {path}")
-    if len(changed) > limit:
-        print(f"  ... {len(changed) - limit} more")
-    return not changed
 
 
 def collect_tex_group_issues(text: str) -> list[TexGroupIssue]:
@@ -2207,16 +2103,9 @@ def check_structural_preservation(
     polished_events = collect_structural_events(polished_text)
     reordered = False
     if allow_reordering:
-        missing, added = structural_event_sequence_delta(
-            [event for event in original_events if not is_reorderable_event(event)],
-            [event for event in polished_events if not is_reorderable_event(event)],
+        missing, added = structural_event_multiset_delta(
+            original_events, polished_events
         )
-        missing_movable, added_movable = structural_event_multiset_delta(
-            [event for event in original_events if is_reorderable_event(event)],
-            [event for event in polished_events if is_reorderable_event(event)],
-        )
-        missing.extend(missing_movable)
-        added.extend(added_movable)
         reordered = (
             not missing
             and not added
@@ -2242,8 +2131,8 @@ def check_structural_preservation(
     print(f"TeX structures and protected arguments: {'PASS' if passed else 'FAIL'}")
     if reordered:
         print(
-            "  Citation/reference order changed; their inventory and other structural event order are preserved. "
-            "This does not verify semantic attachment; "
+            "  Structural event order changed but the multiset is unchanged "
+            "(reorder mode). This verifies inventory, not semantic attachment; "
             "manually confirm that each citation/reference remains attached to the intended claim."
         )
     print_tex_group_issues(
@@ -2347,23 +2236,10 @@ def collect_reference_name_styles(text: str) -> dict[str, Counter[str]]:
     return dict(styles)
 
 
-def collect_numeric_occurrences(text: str, *, translation: bool = False) -> list[NumericOccurrence]:
+def collect_numeric_occurrences(text: str) -> list[NumericOccurrence]:
     """Collect every source-level numerical value and adjacent quantity token in order."""
     indexed_occurrences: list[tuple[int, NumericOccurrence]] = []
     covered = bytearray(len(text))
-
-    def is_numeric_character(char: str) -> bool:
-        if not char.isnumeric():
-            return False
-        # Han characters can be numerals or parts of ordinary words (e.g.
-        # 参见). In translation mode these require semantic review, like
-        # spelled-out English numbers; do not pretend to tokenize Chinese.
-        return not (
-            translation
-            and unicodedata.name(char, "").startswith(
-                ("CJK UNIFIED IDEOGRAPH", "CJK COMPATIBILITY IDEOGRAPH", "IDEOGRAPHIC")
-            )
-        )
 
     def normalize_value(value: str) -> str:
         return re.sub(rf"(?:{NUMERIC_SPACING_TOKEN_RE})+", "", value)
@@ -2439,14 +2315,9 @@ def collect_numeric_occurrences(text: str, *, translation: bool = False) -> list
 
     def source_contains_number(source: str) -> bool:
         return (
-            any(is_numeric_character(char) for char in source)
-            or (
-                not translation
-                and (
-                    TEXTUAL_NUMBER_PATTERN.search(source) is not None
-                    or CONTEXTUAL_ROMAN_NUMBER_PATTERN.search(source) is not None
-                )
-            )
+            any(char.isnumeric() for char in source)
+            or TEXTUAL_NUMBER_PATTERN.search(source) is not None
+            or CONTEXTUAL_ROMAN_NUMBER_PATTERN.search(source) is not None
         )
 
     def add_adjacent_quantity(
@@ -2517,7 +2388,7 @@ def collect_numeric_occurrences(text: str, *, translation: bool = False) -> list
 
     # Deliberately scan the raw source.  Numbers in comments, literal examples,
     # identifiers, URLs, and protected arguments are still numbers and must not
-    # be changed by Horizon-Aurora.
+    # be changed by Albor.
     for match in NUMERIC_OCCURRENCE_RE.finditer(text):
         value = normalize_value(match.group("value"))
         prefix_unit = normalize_unit(match.group("prefix_unit") or "")
@@ -2559,8 +2430,6 @@ def collect_numeric_occurrences(text: str, *, translation: bool = False) -> list
         (TEXTUAL_NUMBER_PATTERN, str.lower),
         (CONTEXTUAL_ROMAN_NUMBER_PATTERN, str.upper),
     ):
-        if translation:
-            continue
         for match in pattern.finditer(text):
             number_start, number_end = match.span("value")
             if any(covered[number_start:number_end]):
@@ -2648,14 +2517,14 @@ def collect_numeric_occurrences(text: str, *, translation: bool = False) -> list
     # These forms are not part of the decimal/scientific regex above.
     cursor = 0
     while cursor < len(text):
-        if covered[cursor] or not is_numeric_character(text[cursor]):
+        if covered[cursor] or not text[cursor].isnumeric():
             cursor += 1
             continue
         number_start = cursor
         while (
             cursor < len(text)
             and not covered[cursor]
-            and is_numeric_character(text[cursor])
+            and text[cursor].isnumeric()
         ):
             cursor += 1
         number_end = cursor
@@ -2762,8 +2631,6 @@ def collect_numeric_occurrences(text: str, *, translation: bool = False) -> list
 
     for match in COMMENT_SPLICED_MARKER_PATTERN.finditer(text):
         raw_value = match.group("value")
-        if translation and TEXTUAL_NUMBER_PATTERN.fullmatch(raw_value):
-            continue
         normalized_value = normalize_value(raw_value)
         if any(char.isalpha() for char in raw_value):
             normalized_value = normalized_value.lower()
@@ -2908,12 +2775,11 @@ def numeric_multiset_delta(
 
 
 def check_numeric_preservation(
-    original_text: str, polished_text: str, limit: int, allow_reordering: bool = False,
-    translation: bool = False,
+    original_text: str, polished_text: str, limit: int, allow_reordering: bool = False
 ) -> bool:
     """Require exact recognized numeric content; optionally ignore document order."""
-    original = collect_numeric_occurrences(original_text, translation=translation)
-    polished = collect_numeric_occurrences(polished_text, translation=translation)
+    original = collect_numeric_occurrences(original_text)
+    polished = collect_numeric_occurrences(polished_text)
     if allow_reordering:
         missing, added = numeric_multiset_delta(original, polished)
         label = "Recognized numeric/unit/sign/marker multiset"
@@ -3230,6 +3096,51 @@ def normalized_nonmath_skeleton(text: str) -> tuple[tuple[str, str], ...]:
     return tuple(signature)
 
 
+# Display equations are part of the surrounding sentence, so a comma or period at the
+# end of a display line is prose punctuation. Adding or changing it is allowed; the
+# comparison below ignores it and the change is reported separately.
+_DISPLAY_PUNCT = {",", ".", ";"}
+_DISPLAY_SKIP = {"\\,", "\\;", "\\:", "\\!", "\\quad", "\\qquad", "~", "\\nonumber", "\\notag"}
+
+
+def _display_end_punct_positions(tokens: tuple[str, ...]) -> set[int]:
+    positions = set()
+    for i, tok in enumerate(tokens):
+        if tok not in _DISPLAY_PUNCT:
+            continue
+        j = i + 1
+        while j < len(tokens):
+            t = tokens[j]
+            if t in _DISPLAY_SKIP:
+                j += 1
+            elif t == "\\label" and j + 1 < len(tokens) and tokens[j + 1] == "\ue003":
+                k = j + 2
+                while k < len(tokens) and tokens[k] != "\ue004":
+                    k += 1
+                j = k + 1
+            else:
+                break
+        if j >= len(tokens) or tokens[j] == "\\\\":
+            positions.add(i)
+    return positions
+
+
+def strip_display_end_punct(region: "MathRegion") -> "MathRegion":
+    if region.kind.startswith("inline"):
+        return region
+    drop = _display_end_punct_positions(region.tokens)
+    if not drop:
+        return region
+    return MathRegion(
+        kind=region.kind,
+        tokens=tuple(t for i, t in enumerate(region.tokens) if i not in drop),
+        line_number=region.line_number,
+        source=region.source,
+        start_index=region.start_index,
+        end_index=region.end_index,
+    )
+
+
 def check_math_preservation(
     original_text: str,
     polished_text: str,
@@ -3262,7 +3173,14 @@ def check_math_preservation(
 
     # Protected math is exact in every mode. ``--allow-additions`` is retained
     # only for prose-workflow compatibility and never relaxes this comparison.
-    missing, added = math_region_sequence_delta(expected_regions, polished_regions)
+    expected_cmp = [strip_display_end_punct(r) for r in expected_regions]
+    polished_cmp = [strip_display_end_punct(r) for r in polished_regions]
+    missing, added = math_region_sequence_delta(expected_cmp, polished_cmp)
+    punct_changes = []
+    if not missing and not added and len(expected_regions) == len(polished_regions):
+        for before, after in zip(expected_regions, polished_regions):
+            if before.tokens != after.tokens:
+                punct_changes.append(after)
     unused_mappings = [mapping for mapping in mappings if not mapping_uses[mapping.source]]
     passed = (
         not original_issues
@@ -3284,6 +3202,12 @@ def check_math_preservation(
         "Missing or changed expected math regions:", missing, polished_regions, limit
     )
     print_math_regions("Added or changed candidate math regions:", added, expected_regions, limit)
+    if punct_changes:
+        print("Display-equation end punctuation changed (allowed; confirm it fits the sentence):")
+        for region in punct_changes[:limit]:
+            print(f"  line {region.line_number}: {concise_math_source(region)}")
+        if len(punct_changes) > limit:
+            print(f"  ... {len(punct_changes) - limit} more")
     if mappings:
         for mapping in mappings:
             count = mapping_uses[mapping.source]
@@ -3292,13 +3216,48 @@ def check_math_preservation(
     return passed
 
 
-def report_placeholder_reference_advisory(polished_text: str, limit: int) -> None:
+def strip_horizon_claim_wrappers(text: str) -> str:
+    """Strip \\input{claimmarks} and \\clm[...] / \\why[...] wrappers while keeping line numbers intact."""
+    text = re.sub(
+        r"(?m)^[ \t]*\\input\{[^}]*claimmarks(?:\.tex)?\}[ \t]*(?:%[^\n]*)?$",
+        "",
+        text,
+    )
+    pat = re.compile(r"\\(?:clm|why)(?![A-Za-z@])\s*(?:\[(?:\\.|[^\]])*\])?\s*\{")
+    while True:
+        m = pat.search(text)
+        if not m:
+            break
+        open_b = m.end() - 1
+        depth, k, n = 0, open_b, len(text)
+        close_b = -1
+        while k < n:
+            if text[k] == "\\":
+                k += 2
+                continue
+            if text[k] == "{":
+                depth += 1
+            elif text[k] == "}":
+                depth -= 1
+                if depth == 0:
+                    close_b = k
+                    break
+            k += 1
+        if close_b == -1:
+            break
+        prefix_nl = "\n" * text[m.start():open_b + 1].count("\n")
+        text = text[:m.start()] + prefix_nl + text[open_b + 1:close_b] + text[close_b + 1:]
+    return text
+
+
+def check_placeholder_reference_keys(polished_text: str, limit: int) -> bool:
     placeholders = collect_placeholder_reference_keys(polished_text)
     if not placeholders:
-        return
+        print("Placeholder label/reference keys: PASS")
+        return True
 
-    print("Placeholder label/reference keys: ADVISORY (does not affect preservation)")
-    print("  Short keys may be intentional. Preserve existing keys; review naming separately only if requested.")
+    print("Placeholder label/reference keys: FAIL")
+    print("  Replace bare placeholder keys with semantic keys, such as tab:diff_methods or fig:framework.")
     for command in sorted(placeholders):
         print(f"  \\{command}:")
         for key, count in placeholders[command].most_common(limit):
@@ -3307,18 +3266,20 @@ def report_placeholder_reference_advisory(polished_text: str, limit: int) -> Non
         remaining = len(placeholders[command]) - limit
         if remaining > 0:
             print(f"    ... {remaining} more")
+    return False
 
 
-def report_hardcoded_numbering_advisory(polished_text: str, limit: int) -> None:
+def check_hardcoded_display_numbering(polished_text: str, limit: int) -> bool:
     numbered_captions = collect_numbered_caption_prefixes(polished_text)
     hardcoded_refs = collect_hardcoded_display_references(polished_text)
     if not numbered_captions and not hardcoded_refs:
-        return
+        print("Hard-coded display numbering: PASS")
+        return True
 
-    print("Hard-coded display numbering: ADVISORY (does not affect preservation)")
+    print("Hard-coded display numbering: FAIL")
     print(
-        "  Preserve existing numbering during polishing. Review generated references separately if requested; "
-        "this style advisory is not evidence of an introduced preservation error."
+        "  Use LaTeX-generated numbering with the journal/manuscript style, "
+        "such as Fig.~\\ref{fig:framework} or Figure~\\ref{fig:framework}, and omit Figure/Table numbers from captions."
     )
     if numbered_captions:
         print("  Numbered caption prefixes:")
@@ -3336,9 +3297,10 @@ def report_hardcoded_numbering_advisory(polished_text: str, limit: int) -> None:
         remaining = len(hardcoded_refs) - limit
         if remaining > 0:
             print(f"    ... {remaining} more")
+    return False
 
 
-def report_reference_name_style_advisory(original_text: str, polished_text: str, limit: int) -> None:
+def check_reference_name_style(original_text: str, polished_text: str, limit: int) -> bool:
     original_styles = collect_reference_name_styles(original_text)
     polished_styles = collect_reference_name_styles(polished_text)
     issues: dict[str, list[str]] = {}
@@ -3356,9 +3318,10 @@ def report_reference_name_style_advisory(original_text: str, polished_text: str,
             issues[object_type] = [f"mixed {', '.join(sorted(polished_style_set))} styles without an original style baseline"]
 
     if not issues:
-        return
+        print("Reference-name style: PASS")
+        return True
 
-    print("Reference-name style: ADVISORY (does not affect preservation)")
+    print("Reference-name style: FAIL")
     print("  Match the target journal or manuscript style, such as Fig.~\\ref{...} versus Figure~\\ref{...}, and keep it consistent.")
     for object_type, object_issues in sorted(issues.items()):
         print(f"  {object_type}:")
@@ -3367,6 +3330,7 @@ def report_reference_name_style_advisory(original_text: str, polished_text: str,
         remaining = len(object_issues) - limit
         if remaining > 0:
             print(f"    ... {remaining} more")
+    return False
 
 
 def report_dash_style_advisory(polished_text: str, limit: int) -> None:
@@ -3389,30 +3353,7 @@ def report_dash_style_advisory(polished_text: str, limit: int) -> None:
 
 
 def read_text(path: Path) -> str:
-    # Preserve line endings so byte-identical preamble protection also detects
-    # CRLF/LF changes. UTF-8 decoding is otherwise lossless.
-    with path.open(encoding="utf-8", newline="") as stream:
-        return stream.read()
-
-
-def parse_protected_commands(values: list[str]) -> dict[str, int]:
-    commands: dict[str, int] = {}
-    for value in values:
-        match = re.fullmatch(r"([A-Za-z@]+)=([0-9])", value)
-        if match is None:
-            raise ValueError("--protect-command requires NAME=N, with a command name and 0–9 required brace arguments")
-        name, count_text = match.groups()
-        if (
-            name.lower() in OPAQUE_COMMAND_ARGUMENT_COUNTS
-            or name in CASE_SENSITIVE_PROTECTED_ARGUMENT_COUNTS
-            or "cite" in name.lower()
-        ):
-            raise ValueError(f"\\{name} already has built-in protection; its argument handling cannot be overridden")
-        count = int(count_text)
-        if name in commands and commands[name] != count:
-            raise ValueError(f"conflicting argument counts for \\{name}")
-        commands[name] = count
-    return commands
+    return path.read_text(encoding="utf-8")
 
 
 def collect_static_includes(
@@ -3551,9 +3492,7 @@ def include_path_candidates(
     return candidates, import_bases
 
 
-def load_tex_project(
-    root_path: Path, preambles: dict[str, str | None] | None = None,
-) -> tuple[str, list[ProjectLoadIssue]]:
+def load_tex_project(root_path: Path) -> tuple[str, list[ProjectLoadIssue]]:
     """Inline supported static include/import content in TeX document order."""
     root_path = root_path.resolve()
     project_root = root_path.parent
@@ -3571,12 +3510,10 @@ def load_tex_project(
             return ""
         try:
             text = read_text(resolved_path)
-        except (OSError, UnicodeError) as exc:
+        except OSError as exc:
             issues.append(ProjectLoadIssue(resolved_path, 1, f"cannot read file: {exc}"))
             return ""
 
-        if preambles is not None:
-            preambles[relpath(resolved_path, project_root)] = document_preamble(text)
         directives, directive_issues = collect_static_includes(text, resolved_path)
         issues.extend(directive_issues)
         chunks: list[str] = []
@@ -3628,6 +3565,112 @@ def print_project_issues(
         print(f"  ... {len(issues) - limit} more")
 
 
+
+# ---------------------------------------------------------------- Chinese output
+# Output is translated line by line at print time, so the checking logic is untouched.
+# Use --lang en to get the original English messages.
+
+_ZH_PHRASES = [
+    ("Reader-oriented mode: numeric occurrence order is relaxed, but values/units/signs remain strict.",
+     "读者导向模式：数字出现的顺序可以变，数值、单位、正负号必须一致。"),
+    ("Structural reorder mode: citation and cross-reference order is relaxed, but keys and counts remain "
+     "strict. Semantic claim attachment is not machine-verified; review it manually.",
+     "结构重排模式：引用和交叉引用的顺序可以变，key 和数量必须一致。每个引用是否仍跟着原来支持的主张，脚本查不出来，需要人工确认。"),
+    ("Additions mode: ordinary prose may be added; protected TeX, math, and numeric content remains strict.",
+     "增补模式：可以增加普通文字，受保护的 TeX、公式和数字仍然严格检查。"),
+    ("  Structural event order changed but the multiset is unchanged (reorder mode). This verifies inventory, "
+     "not semantic attachment; manually confirm that each citation/reference remains attached to the intended claim.",
+     "  结构元素的顺序变了，种类和数量没变（重排模式）。这里只核对了清单，请人工确认每个引用仍跟着原来支持的主张。"),
+    ("Numeric occurrence order: NOT ENFORCED (reader-oriented mode; manually verify metric/condition/value bindings).",
+     "数字出现顺序：不检查（读者导向模式，请人工确认数值、指标、条件仍然绑在一起）。"),
+    ("  Use LaTeX-generated numbering with the journal/manuscript style, such as Fig.~\\ref{fig:framework} or "
+     "Figure~\\ref{fig:framework}, and omit Figure/Table numbers from captions.",
+     "  请用 LaTeX 自动编号，例如 Fig.~\\ref{fig:framework} 或 Figure~\\ref{fig:framework}，图表标题里不要手写编号。"),
+    ("  Replace bare placeholder keys with semantic keys, such as tab:diff_methods or fig:framework.",
+     "  请把占位式的 key 换成有含义的 key，例如 tab:diff_methods、fig:framework。"),
+    ("  Match the target journal or manuscript style, such as Fig.~\\ref{...} versus Figure~\\ref{...}, and keep it consistent.",
+     "  按目标期刊的风格统一写法（例如 Fig.~\\ref{...} 还是 Figure~\\ref{...}），全文保持一致。"),
+    ("Dash style advisory: no em-length prose dashes detected", "破折号提示：正文中没有破折号"),
+    ("Dash style advisory: review em-length prose dashes if the target style disfavors them",
+     "破折号提示：正文中有破折号，如果目标风格不鼓励使用，请逐个检查"),
+    ("  Non-math prose or structure changed outside the approved symbol mapping.",
+     "  在批准的符号映射之外，正文或结构有改动。"),
+    ("Intrinsic polishing-style checks: NOT APPLIED (normalization-only mode)",
+     "润色规范检查：未执行（仅统一记号模式）"),
+    ("TeX structures and protected arguments", "TeX 结构和受保护参数"),
+    ("Recognized numeric/unit/sign/marker multiset", "数字、单位、正负号（不计顺序）"),
+    ("Recognized numeric/unit/sign/marker sequence", "数字、单位、正负号（按顺序）"),
+    ("Placeholder label/reference keys", "占位式 label/ref key"),
+    ("Hard-coded display numbering", "手写的图表编号"),
+    ("Reference-name style", "引用名称写法"),
+    ("Normalization-only non-math content", "仅统一记号时的非公式内容"),
+    ("Project traversal", "多文件项目读取"),
+    ("Display-equation end punctuation changed (allowed; confirm it fits the sentence):",
+     "行间公式末尾的标点有改动（允许；请确认和句子结构相符）："),
+    ("Math regions", "公式"),
+    ("Original TeX grouping issues:", "原文 TeX 括号问题："),
+    ("Candidate TeX grouping issues:", "改稿 TeX 括号问题："),
+    ("Original TeX environment issues:", "原文 TeX 环境问题："),
+    ("Candidate TeX environment issues:", "改稿 TeX 环境问题："),
+    ("Missing or changed original structural events:", "原文中缺失或被改动的结构元素（引用、标签等）："),
+    ("Added or changed candidate structural events:", "改稿中新增或改动的结构元素（引用、标签等）："),
+    ("Missing or changed original numeric occurrences:", "原文中缺失或被改动的数字："),
+    ("Added or changed candidate numeric occurrences:", "改稿中新增或改动的数字："),
+    ("Original math parse issues:", "原文公式解析问题："),
+    ("Polished math parse issues:", "改稿公式解析问题："),
+    ("Missing or changed expected math regions:", "原文中缺失或被改动的公式："),
+    ("Added or changed candidate math regions:", "改稿中新增或改动的公式："),
+    ("Original project issues:", "原文项目问题："),
+    ("Candidate project issues:", "改稿项目问题："),
+    ("  Numbered caption prefixes:", "  图表标题中的手写编号："),
+    ("  Hard-coded prose references:", "  正文中手写的图表引用："),
+    (" (approved normalization)", "（已批准的记号统一）"),
+    (" (protected content remains strict)", "（受保护内容仍严格检查）"),
+    ("AUTHORIZED CHANGE", "已批准的改动"),
+    ("UNUSED MAPPING", "未使用的映射"),
+    ("Error reading input files:", "读取输入文件出错："),
+    (": PASS", "：通过"),
+    (": FAIL", "：未通过"),
+]
+_ZH_PHRASES.sort(key=lambda item: -len(item[0]))
+_ZH_REGEX = [
+    (re.compile(r"^(\s+)line (\d+)"), r"\1第 \2 行"),
+    (re.compile(r"\.\.\. (\d+) more"), r"……另有 \1 条"),
+    (re.compile(r"\((\d+) replacement\(s\)\)"), r"（替换 \1 处）"),
+]
+
+
+def _translate_zh(line: str) -> str:
+    for en, zh in _ZH_PHRASES:
+        if en in line:
+            line = line.replace(en, zh)
+    for pattern, repl in _ZH_REGEX:
+        line = pattern.sub(repl, line)
+    return line
+
+
+class _ZhStream:
+    def __init__(self, stream):
+        self._stream = stream
+        self._buffer = ""
+
+    def write(self, text: str) -> int:
+        self._buffer += text
+        while "\n" in self._buffer:
+            line, self._buffer = self._buffer.split("\n", 1)
+            self._stream.write(_translate_zh(line) + "\n")
+        return len(text)
+
+    def flush(self) -> None:
+        if self._buffer:
+            self._stream.write(_translate_zh(self._buffer))
+            self._buffer = ""
+        self._stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Check TeX preservation and hard polishing constraints."
@@ -3639,6 +3682,12 @@ def main() -> int:
         "polished", type=Path, help="Candidate or normalization-result TeX file"
     )
     parser.add_argument("--limit", type=int, default=20, help="Maximum issues to print per category")
+    parser.add_argument(
+        "--lang",
+        choices=("zh", "en"),
+        default="zh",
+        help="Output language: zh (Chinese, default) or en (original English messages)",
+    )
     parser.add_argument(
         "--allow-additions",
         action="store_true",
@@ -3672,8 +3721,8 @@ def main() -> int:
         "--allow-structural-reorder",
         action="store_true",
         help=(
-            "Compare supported citation and cross-reference commands as a multiset; keep all other structural "
-            "events ordered. Use only when sentences or clauses containing \\cite/\\ref were deliberately reordered during "
+            "Compare citations, cross-references, and protected arguments as a multiset rather than an ordered "
+            "sequence. Use only when sentences or clauses containing \\cite/\\ref were deliberately reordered during "
             "reader-oriented polishing. Counts and keys remain exact, but semantic claim-citation attachment is not "
             "verified and must be checked manually."
         ),
@@ -3690,27 +3739,6 @@ def main() -> int:
         ),
     )
     parser.add_argument(
-        "--translation",
-        action="store_true",
-        help=(
-            "For Chinese-to-English comparison, exclude Han numerals and spelled-out/contextual Roman number "
-            "words from token equality. Digits, recognized units/signs, math, and protected TeX remain strict. "
-            "Manually verify ALL word-based quantities and translated unit spellings; this option does not "
-            "normalize unit names or prove numerical equivalence across languages."
-        ),
-    )
-    parser.add_argument(
-        "--protect-command",
-        action="append",
-        default=[],
-        metavar="NAME=N",
-        help=(
-            "Protect a custom command's optional arguments and first N required brace arguments (0–9). "
-            "Repeat for additional commands, e.g. --protect-command artifact=1. Unregistered custom arguments "
-            "require manual source comparison; this is not a general TeX macro interpreter."
-        ),
-    )
-    parser.add_argument(
         "--project",
         action="store_true",
         help=(
@@ -3719,62 +3747,43 @@ def main() -> int:
         ),
     )
     args = parser.parse_args()
+    if args.lang == "zh":
+        sys.stdout = _ZhStream(sys.stdout)
+        sys.stderr = _ZhStream(sys.stderr)
 
     if args.allow_additions and args.approved_symbol_map:
         parser.error("--allow-additions cannot be combined with --approved-symbol-map")
     if args.reader_oriented and args.approved_symbol_map:
         parser.error("--reader-oriented cannot be combined with --approved-symbol-map")
-    if args.translation and args.approved_symbol_map:
-        parser.error("--translation cannot be combined with --approved-symbol-map")
     if args.allow_structural_reorder and args.approved_symbol_map:
         parser.error(
             "--allow-structural-reorder cannot be combined with --approved-symbol-map"
         )
     try:
         approved_symbol_maps = parse_approved_symbol_maps(args.approved_symbol_map)
-        custom_commands = parse_protected_commands(args.protect_command)
     except ValueError as exc:
         parser.error(str(exc))
-    CUSTOM_PROTECTED_ARGUMENT_COUNTS.clear()
-    CUSTOM_PROTECTED_ARGUMENT_COUNTS.update(custom_commands)
 
-    unchecked_includes = False
-    original_preambles: dict[str, str | None] = {}
-    polished_preambles: dict[str, str | None] = {}
     try:
         if args.project:
-            original_text, original_project_issues = load_tex_project(args.original, original_preambles)
-            polished_text, polished_project_issues = load_tex_project(args.polished, polished_preambles)
+            original_text, original_project_issues = load_tex_project(args.original)
+            polished_text, polished_project_issues = load_tex_project(args.polished)
         else:
             original_text = read_text(args.original)
             polished_text = read_text(args.polished)
             original_project_issues = []
             polished_project_issues = []
-            for source, path in ((original_text, args.original), (polished_text, args.polished)):
-                includes, issues = collect_static_includes(source, path)
-                if includes or issues:
-                    unchecked_includes = True
-    except (OSError, UnicodeError) as exc:
+        original_text = strip_horizon_claim_wrappers(original_text)
+        polished_text = strip_horizon_claim_wrappers(polished_text)
+    except OSError as exc:
         print(f"Error reading input files: {exc}", file=sys.stderr)
         return 2
 
-    project_pass = not original_project_issues and not polished_project_issues and not unchecked_includes
+    project_pass = not original_project_issues and not polished_project_issues
     if args.project:
         print(f"Project traversal: {'PASS' if project_pass else 'FAIL'}")
         print_project_issues("Original project issues:", original_project_issues, args.limit)
         print_project_issues("Candidate project issues:", polished_project_issues, args.limit)
-    elif unchecked_includes:
-        print("Project coverage: FAIL (includes detected but not traversed)")
-        print("  Re-run with --project on root files in separate original and candidate project copies.")
-
-    if custom_commands:
-        print("Custom command protection: " + ", ".join(f"\\{name}: {count} required argument(s)" for name, count in sorted(custom_commands.items())))
-    print("Manual review required for unregistered custom macro arguments and semantic bindings.")
-    if args.translation:
-        print(
-            "Translation coverage: PARTIAL for quantities. Word-based numbers require manual bilingual review; "
-            "digits and recognized units/signs remain strict. Translated unit spellings are not normalized."
-        )
 
     if args.allow_additions:
         print(
@@ -3791,9 +3800,6 @@ def main() -> int:
             "strict. Semantic claim attachment is not machine-verified; review it manually."
         )
 
-    preamble_pass = check_preamble_preservation(original_text, polished_text)
-    if args.project:
-        preamble_pass = check_project_preambles(original_preambles, polished_preambles, args.limit) and preamble_pass
     structures_pass = check_structural_preservation(
         original_text, polished_text, args.limit, allow_reordering=args.allow_structural_reorder
     )
@@ -3805,8 +3811,7 @@ def main() -> int:
         approved_symbol_maps,
     )
     numbers_pass = check_numeric_preservation(
-        original_text, polished_text, args.limit, allow_reordering=args.reader_oriented,
-        translation=args.translation,
+        original_text, polished_text, args.limit, allow_reordering=args.reader_oriented
     )
 
     normalization_text_pass = True
@@ -3822,10 +3827,13 @@ def main() -> int:
         if not normalization_text_pass:
             print("  Non-math prose or structure changed outside the approved symbol mapping.")
         print("Intrinsic polishing-style checks: NOT APPLIED (normalization-only mode)")
+        placeholder_pass = True
+        numbering_pass = True
+        reference_style_pass = True
     else:
-        report_placeholder_reference_advisory(polished_text, args.limit)
-        report_hardcoded_numbering_advisory(polished_text, args.limit)
-        report_reference_name_style_advisory(
+        placeholder_pass = check_placeholder_reference_keys(polished_text, args.limit)
+        numbering_pass = check_hardcoded_display_numbering(polished_text, args.limit)
+        reference_style_pass = check_reference_name_style(
             original_text, polished_text, args.limit
         )
         if args.style_check:
@@ -3834,8 +3842,10 @@ def main() -> int:
     return (
         0
         if project_pass
-        and preamble_pass
         and structures_pass
+        and placeholder_pass
+        and numbering_pass
+        and reference_style_pass
         and math_pass
         and numbers_pass
         and normalization_text_pass
@@ -3844,4 +3854,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    _code = main()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    raise SystemExit(_code)

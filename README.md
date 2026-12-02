@@ -5,42 +5,37 @@
 [![Agent Skills](https://img.shields.io/badge/Agent-Skills-4B5563.svg)](https://agentskills.io)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/downloads/)
 
-A growing family of agent skills for rigorous, context-aware academic writing and long-form technical manuscript workflows.
+A focused family of agent skills for rigorous, workflow-driven academic writing across English journal/conference papers and long-form Chinese technical manuscripts.
 
-Horizon treats scholarly writing as technical communication rather than generic prose generation. Its skills are designed to improve readability, structural coherence, and workflow quality while preserving claims, evidence, uncertainty, numerical relationships, citations, mathematics, and protected LaTeX.
+Horizon treats scholarly writing as technical communication rather than generic prose generation. Its skills pair author-gated workflows, upfront notation/terminology locking, Writer–Reviewer role isolation, and zero-dependency verification scripts to improve narrative clarity and structural coherence while preserving claims, evidence, numerical relationships, citations, mathematics, and protected LaTeX.
 
 ## Skills
 
 | Skill | Status | Focus |
 |---|---|---|
-| **Horizon-Aurora** | Available | Manuscript-level polishing, cross-section claim alignment, and final fidelity checks |
+| **Horizon-Uni** | Available | End-to-end workflow for SCI / IEEE English research papers (drafting, native re-authoring, polishing, and independent review) |
 | **Horizon-Verse** | Available | Gated workflow for long-form, multi-chapter Chinese technical manuscripts |
 
 The `skills/` directory contains implemented skills; planned skills do not have placeholder directories.
 
-## Horizon-Aurora
+## Horizon-Uni
 
-Horizon-Aurora is the manuscript-level polishing profile in the Horizon family. It polishes English academic manuscripts, translates Chinese academic text into English, and works directly with LaTeX/TeX projects.
+Horizon-Uni is the end-to-end English journal and conference paper workflow in the Horizon family, tailored for robotics, precision optical measurement, calibration, SLAM, control, and engineering venues (such as *IEEE T-RO, IJRR, RA-L, T-IM, Optics Express, Measurement, ICRA, IROS*).
 
-It addresses two manuscript-level failure modes:
+It addresses two recurring failure modes in English paper writing:
 
-1. **Isolated local edits** that improve individual passages while terminology, claim strength, or scope drifts across sections.
-2. **Incomplete final verification** that checks an intermediate revision but leaves later repairs or included files unverified.
+1. **Translationese and code-manual prose**: drafting in Chinese and translating sentence by sentence produces stiff English information flow, abrupt section openings, and implementation-heavy paragraphs that bury core scientific mechanisms under low-level engineering boilerplate.
+2. **Unverified source assumptions and claim drift**: treating draft notes or code as automatically consistent leaves equation–experiment mismatches, dangling modules, inflated claims, or inconsistent numbers across abstract, tables, and conclusions.
 
-Aurora uses one integrated rewrite followed by fidelity verification, a global reader and claim-alignment pass, targeted repair, a focused consistency audit, and final verification. It preserves scientific meaning and does not assess novelty, redesign contributions, or repair a scientifically unstable argument.
-
-Version 1.0.0 includes section-specific guidance, independent source and candidate project handling, and explicit full/partial coverage reporting. Its checker supports preamble and table protection, registered custom macros, and translation-aware quantity checks with documented manual-review boundaries.
+Uni uses a **Chinese control plane + native English authoring** mechanism with **Writer–Reviewer role separation**. Storylines, notation/terminology lock tables, paragraph-level causal outlines, contribution/Highlights options, and author checklists are aligned in Chinese before drafting, while `.tex` prose is authored natively in English. Four zero-dependency Python scripts handle style/rhythm diagnostics, `\clm`/`\why` claim extraction and cross-section number checks, TeX preservation verification, and offline `.bib` auditing. See the [skill entrypoint](skills/horizon-uni/SKILL.md) and [Chinese usage guide](skills/horizon-uni/使用须知.md).
 
 ### Modes
 
 | Mode | Use case |
 |---|---|
-| **Reader-oriented** | Manuscript polishing with paragraph progression and cross-section claim alignment |
-| **Strict token-preservation** | Minimal-diff editing with stronger mechanical preservation |
-| **Translation + polishing** | Chinese academic source to natural English without semantic strengthening |
-| **Verification** | Compare an original and revision without rewriting |
-| **Consistency audit** | Check terminology, notation, numerical relationships, and recurring claims |
-| **Diagnosis only** | Identify high-impact readability and fidelity problems without rewriting |
+| **Drafting** | Turn outlines, experiment tables, code, or notes into a structured `.tex` manuscript after locking the storyline and notation table |
+| **Polishing & Native Re-authoring** | Natively re-author a Chinese draft into journal-grade English, or polish an existing English `.tex` draft in one controlled pass |
+| **Review Only** | Run an independent Reviewer audit on theory–experiment alignment, claims, style metrics, and `.bib` metadata without editing source files |
 
 ## Horizon-Verse
 
@@ -68,14 +63,14 @@ Verse pairs a **six-stage author-gated workflow** with **Writer–Reviewer role 
 Ask the built-in installer to install a skill from its GitHub subdirectory:
 
 ```text
-$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-aurora
+$skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-uni
 $skill-installer https://github.com/yujie-jason-zhang/horizon-academic-writing/tree/main/skills/horizon-verse
 ```
 
 After installation, Codex can select the appropriate skill automatically when a request matches its description. You can also invoke one explicitly:
 
 ```text
-$horizon-aurora
+$horizon-uni
 $horizon-verse
 ```
 
@@ -85,69 +80,72 @@ Clone the repository and copy the skill directory into your personal skills dire
 
 ```bash
 git clone https://github.com/yujie-jason-zhang/horizon-academic-writing.git
-cp -r horizon-academic-writing/skills/horizon-aurora ~/.claude/skills/
+cp -r horizon-academic-writing/skills/horizon-uni ~/.claude/skills/
 cp -r horizon-academic-writing/skills/horizon-verse ~/.claude/skills/
 ```
 
 Copy only the skill or skills you want. For a project-local installation, use the project's `.claude/skills/` directory instead.
 
-Invoke a skill explicitly with `/horizon-aurora` or `/horizon-verse`, or let Claude select it from the request. The optional `agents/openai.yaml` files supply OpenAI UI metadata; Claude Code uses the shared `SKILL.md` and bundled resources and does not require that metadata.
+Invoke a skill explicitly with `/horizon-uni` or `/horizon-verse`, or let Claude select it from the request. The optional `agents/openai.yaml` files supply OpenAI UI metadata; Claude Code uses the shared `SKILL.md` and bundled resources and does not require that metadata.
 
 ### Packaged-skill clients
 
-For clients that accept a skill folder or ZIP archive, package only the selected directory under `skills/`. The archive should contain a single top-level skill directory with `SKILL.md` and its applicable `agents/`, `references/`, `resources/`, or `scripts/` resources—not the entire repository.
+For clients that accept a skill folder or ZIP archive, package only the selected directory under `skills/`. The archive should contain a single top-level skill directory with `SKILL.md` and its applicable `agents/`, `references/`, `resources/`, `templates/`, or `scripts/` directories—not the entire repository.
 
 The same skill directory can be installed in Codex and Claude Code; separate platform-specific copies are not required.
 
-The skills themselves are Markdown. Aurora's optional preservation checker requires Python 3.9 or later and has no third-party dependencies.
+The skills themselves are Markdown. Horizon-Uni's bundled verification scripts require Python 3.9 or later and use only the standard library (no third-party dependencies).
 
 ## Usage
 
 Use ordinary task requests; no rigid command syntax is required.
 
 ```text
-Polish the Methods section of this paper.
-帮我润色这篇论文的引言部分。
-Language-edit main.tex for journal submission. Keep the diff minimal.
-Translate this Chinese abstract into English and polish it.
-Fix the AI-sounding voice without changing any claims.
-Check whether this revision changed any numbers, citations, or equations.
+用 horizon-uni 起草模式。目标投 IEEE RA-L，请先根据我的实验表和代码用中文整理 Storyline、符号术语锁死表和段落因果提纲，先不写正文。
+用 horizon-uni 润色/重铸模式将这篇中文初稿原生重铸为目标期刊风格的英文 .tex，并提供贡献点与 Highlights 备选。
+Polish paper.tex with horizon-uni: tighten narrative flow, fix abrupt section openings, and run the preservation checker.
+用 horizon-uni 复查模式体检 paper.tex 和 refs.bib，核对公式与实验数据闭环，只输出中文诊断清单，不改原稿。
 请按 horizon-verse 工作流协助我规划多章节系统性长文，每到一个阶段门禁请停下来等我确认。
 全文目录和符号表已确定，请按阶段 5 将这篇单篇论文重构为全文的第 3 章，注意承接上一章输出并统一符号。
 请用独立审查视角检查这章初稿，重点核对理论描述与实验结果是否对应、术语符号是否统一，先输出问题清单。
 ```
 
-## Preservation checker
+## Verification scripts
 
-Aurora's `check_preservation.py` compares an original with a candidate and reports changes in the protected layer. It catches mechanical loss; it does not prove semantic fidelity or replace a careful diff review.
+Horizon-Uni includes four standard-library Python 3.9+ scripts under `skills/horizon-uni/scripts/`:
 
 ```bash
-# Reader-oriented polishing
-python3 skills/horizon-aurora/scripts/check_preservation.py \
-  original.tex polished.tex --reader-oriented
+# 1. Style, rhythm, patch-phrase, terminology blacklist, and Highlights (<=85 chars) checks
+python3 skills/horizon-uni/scripts/style_metrics.py paper_revised.tex \
+  --compare paper_orig.tex --terms notation_terms.md
+python3 skills/horizon-uni/scripts/style_metrics.py --highlights highlights.txt
 
-# Strict token preservation
-python3 skills/horizon-aurora/scripts/check_preservation.py \
-  original.tex polished.tex
+# 2. Extract \clm / \why claim sheets, check cross-section numbers, or strip claim marks
+python3 skills/horizon-uni/scripts/claims_sheet.py paper_revised.tex \
+  --sheet claim_sheet.md --check-numbers
+python3 skills/horizon-uni/scripts/claims_sheet.py paper_revised.tex \
+  --strip paper_clean.tex
 
-# Multi-file LaTeX project with independent source/candidate copies
-python3 skills/horizon-aurora/scripts/check_preservation.py \
-  original/main.tex candidate/main.tex --project --reader-oriented
+# 3. Check protected TeX structures, math, citations, and numerical preservation
+python3 skills/horizon-uni/scripts/check_preservation.py \
+  paper_orig.tex paper_revised.tex --reader-oriented
+
+# 4. Offline BibTeX hygiene and citation-claim verification tables
+python3 skills/horizon-uni/scripts/bib_audit.py refs.bib \
+  --tex paper_revised.tex --table bib_check.md --claims cite_check.md
 ```
 
-The checker compares protected TeX structures, citation and reference keys, mathematics, and recognized numerical tokens. Semantic numerical bindings still require manual review. Aurora reports placeholder keys, hard-coded numbering, and reference-name style as advisories; it also provides `--protect-command NAME=N` and `--translation` with explicit manual-review boundaries. Run `--help` for all modes and flags.
+Run `--help` on any script to inspect all supported options. Automated scripts catch mechanical drift and surface audit checklists; semantic fidelity still requires author review.
 
-Run Aurora's bundled regression tests with `python3 skills/horizon-aurora/scripts/test_check_preservation.py`.
-
-## How Aurora works
+## How Uni works
 
 ```text
-Understand globally → Lock meaning → Diagnose → One integrated rewrite
-    → Verify fidelity → Global reader and claim-alignment pass
-    → Targeted repair → Focused consistency audit → Final verification
+Align storyline, notation table & paragraph outline in Chinese [Gate 1]
+    → Native English drafting or re-authoring (with \clm / \why anchors)
+    → Independent Reviewer pass + 4-script audit → Seamless in-place repair & delivery
 ```
 
-Aurora carries manuscript context across sections and verifies the final delivery after all repairs. It reports full or partial coverage according to the material actually reviewed, edited, and verified.
+Uni keeps high-level logic and claim boundaries in Chinese for low-friction author decisions while generating idiomatic English prose natively and verifying claims, numbers, citations, and TeX structure before delivery.
 
 ## How Verse works
 
@@ -168,19 +166,29 @@ Verse enforces explicit author confirmation gates before drafting technical chap
 ├── LICENSE
 ├── CHANGELOG.md
 └── skills/
-    ├── horizon-aurora/
+    ├── horizon-uni/
     │   ├── SKILL.md
+    │   ├── 使用须知.md
     │   ├── agents/
     │   │   └── openai.yaml
     │   ├── references/
-    │   │   ├── context_and_workflow.md
-    │   │   ├── fidelity_and_tex.md
-    │   │   ├── quality_control.md
-    │   │   ├── section_guidance.md
-    │   │   └── writing_rules.md
-    │   └── scripts/
-    │       ├── check_preservation.py
-    │       └── test_check_preservation.py
+    │   │   ├── citations.md
+    │   │   ├── claims.md
+    │   │   ├── drafting.md
+    │   │   ├── examples.md
+    │   │   ├── exemplars.md
+    │   │   ├── review_and_fidelity.md
+    │   │   ├── storyline.md
+    │   │   └── writing_model.md
+    │   ├── scripts/
+    │   │   ├── bib_audit.py
+    │   │   ├── check_preservation.py
+    │   │   ├── claims_sheet.py
+    │   │   └── style_metrics.py
+    │   └── templates/
+    │       ├── claimmarks.tex
+    │       ├── notation_and_terms_template.md
+    │       └── preamble_float.tex
     └── horizon-verse/
         ├── SKILL.md
         ├── 使用须知.md
@@ -201,7 +209,7 @@ Each released skill lives directly under `skills/`, and its directory name match
 The repository uses skill-scoped semantic version tags:
 
 ```text
-horizon-aurora-v1.0.0
+horizon-uni-v1.0.0
 horizon-verse-v1.0.0
 ```
 
