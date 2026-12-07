@@ -7,7 +7,7 @@ All notable public changes to the Horizon academic-writing skills are documented
 ### Added
 
 - Added **Horizon-Uni 1.0.0**, a lean, pure-Markdown workflow skill for SCI/IEEE English research papers combining Chinese control-plane interaction, native English authoring/re-authoring, upfront notation/terminology locking, and Writer–Reviewer role isolation.
-- Added **Horizon-Verse 1.0.0**, a six-stage author-gated workflow skill for structuring, refactoring, and reviewing long-form, multi-chapter technical manuscripts in academic Chinese, with upfront global notation/terminology locking and Writer–Reviewer role separation.
+- Added **Horizon-Verse 1.2.0**, a six-stage author-gated workflow skill for structuring, refactoring, and reviewing long-form, multi-chapter Chinese technical manuscripts, featuring upfront global notation/terminology locking, Editor–Reviewer role separation, pure-math method separation (deferring middleware/constants to experiments), read-only source protection with single working-master updates, LaTeX and Markdown-for-Word support, and `[VERIFY]`/`[TODO]`/`[CITE]`/`[AUTHOR]` confirmation checklists.
 
 ### Removed
 

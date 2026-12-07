@@ -45,7 +45,7 @@ It addresses two common long-form failure modes:
 1. **Patchwork assembly**: standalone studies are placed side by side without explicit upstream–downstream interfaces, problem-to-chapter mapping, or trade-off-driven literature synthesis.
 2. **Cross-chapter drift and translationese**: separate sub-studies carry conflicting coordinate frames, transform conventions, or synonymous terms, while adapting English drafts introduces rigid passive syntax and inconsistent metrics across chapters.
 
-Verse pairs a **six-stage author-gated workflow** with **Writer–Reviewer role separation**. It pauses at explicit confirmation gates to lock the system mainline, three-level outline, and global notation/terminology table before drafting core chapters, then performs chapter-by-chapter de-shelling, causal-transition building, and independent review. It never overwrites source files or fabricates data and citations, surfacing unresolved items as explicit `[TODO]`, `[CITE]`, and `[VERIFY]` checklists. See the [skill entrypoint](skills/horizon-verse/SKILL.md) and [Chinese usage guide](skills/horizon-verse/使用须知.md).
+Verse pairs a **six-stage author-gated workflow** with **Editor–Reviewer role separation**. It pauses at explicit confirmation gates to lock the system mainline, three-level outline, and global notation/terminology table before drafting core chapters, then performs chapter-by-chapter de-shelling, pure-math method separation (deferring middleware/empirical constants to experimental sections), causal-transition building, and independent review. Version **1.2.0** also enforces single working-master in-place updates (keeping original sources read-only while avoiding `_v2`/`_revised` sprawl), supports both LaTeX and Markdown-for-Word drafting, and never fabricates data or citations—surfacing unresolved items as explicit `[VERIFY]`, `[TODO]`, `[CITE]`, and `[AUTHOR]` checklists. See the [skill entrypoint](skills/horizon-verse/SKILL.md) and [Chinese usage guide](skills/horizon-verse/使用须知.md).
 
 ### Modes
 
@@ -167,7 +167,7 @@ The repository uses skill-scoped semantic version tags:
 
 ```text
 horizon-uni-v1.0.0
-horizon-verse-v1.0.0
+horizon-verse-v1.2.0
 ```
 
 This keeps releases unambiguous as Horizon skills evolve.
